@@ -11,7 +11,7 @@ export class RemoteTranslateLoader implements TranslateLoader {
   /** Single shared fetch — cached for the lifetime of the app */
   private remote$ = this.http
     .get<Record<string, Record<string, string>>>(
-      'https://orchard-stg.rcrc.gov.sa/Riyadhapi-oc/RiyadhSA/media/sites/default/files/translation.json'
+      'my-url/Riyadhapi-oc/RiyadhSA/media/sites/default/files/translation.json'
     )
     .pipe(
       catchError(() => of({} as Record<string, Record<string, string>>)),
