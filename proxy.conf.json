@@ -1,0 +1,14 @@
+{
+  "/api": {
+    "target": "https://localhost:5001/Riyadhapi-oc/RiyadhSA",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "info"
+  },
+  "/media": {
+    "target": "https://localhost:5001/Riyadhapi-oc/RiyadhSA",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  }
+}

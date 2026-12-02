@@ -1,0 +1,67 @@
+<!-- @format -->
+
+<!doctype html>
+<html lang="ar-sa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=6, minimum-scale=1"
+    />
+    <title>الموقع الرسمي لمدينة الرياض</title>
+    <base href="/" />
+    <meta name="description" content="الموقع الرسمي لمدينة الرياض" />
+    <!-- Favicon: SVG for modern browsers, .ico fallback for legacy -->
+    <link rel="icon" type="image/svg+xml" href="assets/images/riyadh-logo.svg" />
+    <link rel="alternate icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/images/riyadh-logo.svg" />
+
+    <link
+      rel="preload"
+      href="assets/css/fonts/IBMPlexSansArabic-Regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="assets/css/fonts/IBMPlexSansArabic-Medium.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="assets/css/fonts/IBMPlexSansArabic-Bold.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    <!-- Bootstrap: id used by root-layout to swap RTL/LTR href at runtime -->
+    <link
+      id="bootstrap-css"
+      rel="stylesheet"
+      href="assets/css/bootstrap.rtl.css"
+    />
+    <!-- app.css and psv/index.css reference relative font paths — must stay
+         as plain <link> tags (not processed by the Angular build pipeline) -->
+    <link rel="stylesheet" href="assets/css/app.css" />
+    <link rel="stylesheet" href="assets/psv/index.css" />
+
+    <!-- Google Maps is loaded lazily by MomentProjectsComponent via callback API -->
+
+    <!-- Vendor scripts: loaded before Angular so globals (jQuery, Splide) are ready -->
+    <script src="assets/js/jquery-3.7.1.min.js"></script>
+    <script src="assets/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/js/splide.min.js"></script>
+    <script src="assets/js/initstrings.js"></script>
+    <script src="assets/js/init.js"></script>
+    <script src="assets/js/custom.js"></script>
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/Home.js"></script>
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>

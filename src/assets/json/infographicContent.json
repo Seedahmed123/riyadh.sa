@@ -1,0 +1,153 @@
+{"en": {
+  "title": "City Infographic",
+  "header":  [
+    "Riyadh Population",
+    "Educational Attainment in Riyadh",
+    "Family and Marital Status in Riyadh",
+    "Internal Migration to Riyadh",
+    "Riyadh Labor Force Size",
+    "Average Annual Employment Income",
+    "Economic Aspects",
+    "Ownership of the Means of Transport",
+    "Number of Housing Units in Riyadh",
+    "Home Ownership Rate for Saudi Households",
+    "Types of Housing Units in Riyadh"
+  ],
+  "text": [
+    "عدد السكان‎:‎",
+    "مستوى التحصيل العلمي بالرياض",
+    "الحالة الاجتماعية ونمط الأسرة",
+    "الحالة العملية:",
+    "متوسط الدخل السنوي:",
+    "ملكية وسائل النقل:",
+    "أعداد الوحدات السكنية:",
+    "نوع السكن:",
+    "ملكية المسكن:",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "brief": [
+
+    "The population of Riyadh city in 2022 exceeded 7 million, with Saudis.",
+    "Constituting 47.8% of the total population, while non-Saudis made up the remaining 52.2%.",
+
+    
+    "Out of the City's population aged 15 and over, approximately 10% completed primary education, 18% completed middle school education, and 32% completed high school education.",
+        "Also, the graduate degree holders constituted 22%, while those with postgraduate degrees reached 2%. Regarding illiteracy, the percentage dropped to (4%) from (8%) in 2004.",
+
+"Out of the total population of Riyadh Province aged 15 and over, about 55.4% are married, 40.5% have never been married, 2.4% are divorcees and 1.7% are widows.",
+"The average size of households in Riyadh city is 3.5. However, in Riyadh Province, the average household size is higher for Saudi families, with an approximate value of 4.8, compared to non-Saudi families, who have an average of approximately 2.6 members per household.",
+
+    "During the period between 2004 and 2016, Riyadh received approximately 276,000 new residents from different regions of the Kingdom with an annual average of 23,000.",
+    "The main reason for the internal migration was the availability of employment opportunities (75.4%), followed by joining the relatives or the husband (8.9%), and finally pursuing education (8.8%).",
+    "The size of the labor force in Riyadh was 2.2 million in 2016 with an increase of 900,000 person compared to 2004. The labor force to population ratio rose to 49%.",
+    "The labor force participation rate is 34% among Saudis, while it reached 73% among non-Saudis. This lower rate among Saudis is mainly due to a large segment of the population still in education (students at 30%) and homemakers, who represent 20%.",
+    "The average annual income for the metropolitan employed residents (from wages and salaries) is over 89,000 SAR.",
+    "Regarding Saudi residents, 47.8% of them fall under the income bracket of SR120,000 or more per annum.",
+    "The average household car ownership in Riyadh was 1.8 car per household in 2016. This average varies between 2.2 cars for the Saudi household and 1.1 for the non-Saudi household.",
+    "Private cars are the main means of transport in the city (77%), followed by Buses / Vans (16%), and finally Taxis / Limousines (3.7%).",
+
+"The number of housing units in Riyadh city reached 1,894,070 units in 2022, and the total number of owned housing units was 558,945. The home ownership rate among Saudi households reached 58.4%, whereas 9.7% of non-Saudi households own a unit.",
+
+
+"Villas are the housing choice favored by Saudi families due to the enhanced privacy they offer. As a result, villas comprise 23% of the housing units in Riyadh city. Among these villa units, 43.2% are owned by Saudis. Apartments, on the other hand, account for 42.8% of the housing units in Riyadh, while traditional houses represent a smaller proportion at 4%.",
+"Saudi households own a majority share of 58.4% of the residential units in Riyadh city. Within this ownership, 27.9% are owned without any loans or mortgages, 24.3% are owned with the assistance of loans or mortgages, and 6.2% have an undefined mortgage status.",
+
+    "Source: Saudi Census 2022"
+  ],
+  "details": {
+    "text": [
+      "GDP per capita",
+      "Average Monthly Disposable Salary",
+      "(Net AfterTax)",
+      "Cost of Living Index",
+      "(Excl.Rent)",
+      "32,372 USD",
+      "8.196,97 sar",
+      "(~2.065,50 USD)",
+      "47.91%"
+    ],
+    "ranked": [
+      "Riyadh ranked",
+      "(on the Safe Cities Index 2015)"
+    ]
+  }
+},
+"ar": {
+  "title": "City Infographic",
+  "header":  [
+    "عدد سكان مدينة الرياض",
+    "مستوى التحصيل العلمي بالرياض",
+    "الحالة الاجتماعية ونمط الأسرة بالرياض",
+    "الهجرة الداخلية إلى مدينة الرياض",
+    "حجم القوة العاملة بالرياض",
+    "متوسط الدخل السنوي للعاملين بمدينة الرياض",
+    "الجوانب الاقتصادية",
+    "ملكية وسائل النقل",
+    "أعداد الوحدات السكنية بالرياض",
+    "ملكية المساكن للأسر السعودية",
+    "أنواع الوحدات السكنية بالرياض"
+  ],
+  "text": [
+    "عدد السكان‎:‎",
+    "مستوى التحصيل العلمي بالرياض",
+    "الحالة الاجتماعية ونمط الأسرة",
+    "الحالة العملية:",
+    "متوسط الدخل السنوي:",
+    "ملكية وسائل النقل:",
+    "أعداد الوحدات السكنية:",
+    "نوع السكن:",
+    "ملكية المسكن:",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "brief": [
+    "تجاوز عدد سكان مدينة الرياض 7 ملايين نسمة عام 2022م (1444هـ). ",
+    "ويشكل السعوديون نسبة (47.8%) من إجمالي سكان المدينة بينما يشكل غير السعوديين نسبة (52.2%). ",
+
+    "بلغت نسبة الذين أتموا التعليم الابتدائي ممن تفوق أعمارهم 15 عاماً حوالي 10%، والذين أتموا المرحلة المتوسطة حوالي 18%، والذين أتموا التعليم الثانوي 32%، وبلغت نسبة الحاصلين على الشهادة الجامعية 22%، والحاصلين على شهادات عليا 2%.",
+
+    "وقد انخفضت نسبة الأمية بالمدينة لتصل إلى (4%) مقارنةً بـ (8%) عام 1425هـ.",
+
+"بلغت نسبة المتزوجين (55.4%) تقريباً من إجمالي سكان منطقة الرياض لأعمار 15 سنة فأكثر، أما نسبة السكان الذين لم يسبق لهم الزواج فقد بلغت (40.5%)، كما بلغت نسبة المطلقين (2.4%) والأرامل (1.7%). ",
+"ويبلغ متوسط حجم الأسرة في مدينة الرياض (3.5) فرداً، ويرتفع هذا المتوسط للأسرة السعودية على مستوى منطقة الرياض ليصل تقريباً إلى (4.8) فرداً، بينما يبلغ (2.6) فرداً تقريباً للأسرة غير السعودية. ",
+
+    "استقبلت مدينة الرياض خلال الفترة بين عامي ١٤٢٥هـ و١٤٣٧هـ ما يقارب (٢٧٦,٠٠٠) ساكن جديد من مختلف مناطق المملكة، بمتوسط سنوي (٢٣,٠٠٠) ساكن جديد.",
+    "وقد تمثل السبب الرئيسي للهجرة الداخلية إلى مدينة الرياض في البحث عن فرص العمل، وذلك بنسبة (75.4%)، تلى ذلك الانضمام إلى الأقارب أو الزوج وذلك بنسبة (8.9%)، ويأتي السبب الثالث الحاجة لإكمال التعليم وذلك بنسبة (8.8%).",
+    "بلغ حجم القوة العاملة بمدينة الرياض عام 1437هـ (2.2) مليون فرد، بزيادة (900) ألف فرد مقارنةً بعام ١٤٢٥هـ، وارتفعت نسبة القوى العاملة الإجمالية بالنسبة لعدد السكان إلى (49%).",
+    "تبلغ نسبة القوى العاملة بين السعوديين (34%)، بينما بلغت بين غير السعوديين (73%)، ويرجع انخفاض هذه النسبة بين السعوديين أساسًا لوجود شريحة كبيرة من السكان مازالوا في مجال الدراسة من الطلاب بنسبة (30%)، وشريحة ربات البيوت التي تمثل نسبة (20%).",
+    "يعتبر الدخل من المتغيرات الاقتصادية الهامة، وقد بلغ المتوسط العام لدخل العاملين من الأجور والرواتب أكثر من (89) ألف ريال سنوياً.",
+    "وتتركز دخول (47.8%) من السعوديين في شريحة الدخل الواقعة بين 120 ألف ريال فأكثر سنويًا.",
+    "بلغ متوسط ملكية السيارات للأسر في مدينة الرياض (1.8) سيارة لكل أسرة في عام 1437هـ، ويتفاوت هذا المتوسط بين الأسر السعودية وغير السعودية حيث يبلغ (2.2) سيارة للأسرة السعودية و(1.1) سيارة للأسرة غير السعودية.",
+    "تعتبر السيارات الخاصة من أهم وسائل النقل في مدينة الرياض حيث حققت نسبة (77%)، وتأتي الحافلة / الفان في المرتبة الثانية بنسبة (١٦٪)، وقد ساهمت سيارات الأجرة (تاكسي/ليموزين) بنسبة (3.7%) من وسائل النقل.",
+
+"بلغ إجمالي عدد الوحدات السكنية بمدينة الرياض (1،894،070) وحدة سكنية عام 2022م (1444 هـ)، فيما بلغ إجمالي عدد الوحدات المملوكة في مدينة الرياض (558،945) وحدة، وناهزت نسبة ملكية المساكن للأسر السعودية (58.4%‎‏)‏‎، في حين بلغت ملكية الأسر غير السعودية للوحدات السكنية (9.7%).",
+
+"مثلت ‏الوحدة السكنية من نوع (الفيلا) نسبة (23%) من الوحدات السكنية في مدينة الرياض، تمتلك الأسر السعودية نحو (43.2%) منها نظراً لتفضيل الأسرة السعودية لهذا النوع من الوحدات التي تضمن قدراً أعلى من الخصوصية، فيما تشكل الشقة نسبة (42.8%) من الوحدات السكنية، أما البيت العربي فيمثل نسبة (4%).",
+
+"تصل نسبة ملكية المساكن للأسر السعودية في مدينة الرياض (58.4%)، منها 27.9% مملوكة بدون قرض أو رهن عقاري و 24.3% مملوكة بقرض أو رهن عقاري، و 6.2% غير محددة الحالة بالنسبة لوجود الرهن العقاري من عدمه. ",
+
+"المصدر: تعداد السعودية 2022"
+],
+  "details": {
+    "text": [
+      "الناتج المحلي الإجمالي للفرد الواحد",
+      "متوسط الرصيد الشهري القابل للتخلص",
+      "",
+      "مؤشر تكلفة المعيشة",
+      "",
+      "32,372 USD",
+      "8.196,97 sar",
+      "(~2.065,50 USD)",
+      "47.91%"
+    ],
+    "ranked": [
+      "تصنيف الرياض",
+      "(على مؤشر المدن الآمنة لعام ٢٠١٥)"
+    ]
+  }
+}}
