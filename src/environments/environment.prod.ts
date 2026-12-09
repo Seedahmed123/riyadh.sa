@@ -3,10 +3,10 @@ import { AppEnvironment } from './environment.model';
 export const environment: AppEnvironment = {
   production: true,
   staging: false,
-  apiUrl: 'my-url/Riyadhapi-oc/RiyadhSA',
-  googleMapsApiKey: 'my-key',
+  apiUrl: 'https://localhost:5001/RiyadhSA',
+  googleMapsApiKey: 'AIzaSyDwXxWtOJpemD9V-nZsqp52yIDiqVVc3EY',
   facebookAppId: '638000619721885',
-  recaptchaSiteKey: 'my-key',
+  recaptchaSiteKey: '6LeHiywUAAAAAH531JuwrSkRYC5lb2hCgTmVgql5',
   defaultLanguage: 'ar',
   supportedLanguages: ['ar', 'en'],
 };

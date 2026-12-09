@@ -18,6 +18,7 @@ import { csrfInterceptor } from "./core/interceptors/csrf.interceptor";
 import { authInterceptor } from "./core/interceptors/auth.interceptor";
 import { langInterceptor } from "./core/interceptors/lang.interceptor";
 import { RemoteTranslateLoader } from "./core/loaders/remote-translate.loader";
+import { previewInterceptor } from "./core/interceptors/preview.interceptor";
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -29,7 +30,7 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: "top" }),
     ),
     provideHttpClient(
-      withInterceptors([langInterceptor, csrfInterceptor, authInterceptor]),
+      withInterceptors([langInterceptor, csrfInterceptor, authInterceptor, previewInterceptor]),
     ),
     provideAnimations(),
     importProvidersFrom(
