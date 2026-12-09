@@ -327,7 +327,7 @@ import {
           </div>
           <div class="DgaNo">
             <span>{{ "stamp.registeredLabel" | translate }}:</span>
-            <a target="_blank" [href]="digitalStampIdentificationLink">{{
+            <a target="_blank" rel="noopener noreferrer" [href]="digitalStampIdentificationLink">{{
               digitalStampNumber
             }}</a>
           </div>
@@ -363,7 +363,8 @@ export class DigitalStampComponent {
       linkedin: `https://linkedin.com/sharing/share-offsite/?url=${url}`,
       whatsapp: `https://wa.me/?text=${url}`,
     };
-    window.open(targets[platform]);
+    // a new tab that cannot reach back to this page (reverse tabnabbing)
+    window.open(targets[platform], '_blank', 'noopener,noreferrer');
     this.shareOpen = false;
   }
 

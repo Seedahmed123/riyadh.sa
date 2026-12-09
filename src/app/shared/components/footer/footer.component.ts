@@ -138,6 +138,7 @@ import {
                   href="https://deaf.dga.gov.sa/"
                   id="SignLanguageSupport"
                   target="_blank"
+                  rel="noopener noreferrer"
                   [title]="'footer.sign.language' | translate"
                 >
                   <hugeicons-icon [icon]="SignLanguageCIcon" [size]="20" />

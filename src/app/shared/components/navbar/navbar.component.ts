@@ -283,6 +283,7 @@ interface NavItem {
                   class="text-muted-link email s2"
                   href="#"
                   target="_blank"
+                  rel="noopener noreferrer"
                   [attr.aria-label]="'header.email' | translate"
                   [title]="'header.email' | translate"
                 >
