@@ -3,15 +3,20 @@ import { HttpClient } from '@angular/common/http';
 import { TranslateLoader } from '@ngx-translate/core';
 import { Observable, forkJoin, of, shareReplay } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
+import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class RemoteTranslateLoader implements TranslateLoader {
   private http = inject(HttpClient);
 
-  /** Single shared fetch — cached for the lifetime of the app */
+  /**
+   * Single shared fetch — cached for the lifetime of the app.
+   * The address follows environment.apiUrl, so the API address is set in ONE place
+   * (src/environments/environment*.ts) and this file is never edited for a deployment.
+   */
   private remote$ = this.http
     .get<Record<string, Record<string, string>>>(
-       'https://localhost:5001/RiyadhSA/media/sites/default/files/translation.json'
+      `${environment.apiUrl.replace(/\/+$/, '')}/media/sites/default/files/translation.json`
     )
     .pipe(
       catchError(() => of({} as Record<string, Record<string, string>>)),
