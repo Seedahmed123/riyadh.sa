@@ -33,6 +33,11 @@
             "assets": [
               "src/favicon.ico",
               {
+                "glob": "web.config",
+                "input": "src",
+                "output": "/"
+              },
+              {
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "assets"
