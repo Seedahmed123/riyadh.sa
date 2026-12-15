@@ -64,6 +64,7 @@ export {
   Tag01Icon,
   TaskDone01Icon,
   PlayIcon,
+  PauseIcon,
 
   // ── Charts / Analytics ───────────────────────────────────────────────
   Analytics01Icon,

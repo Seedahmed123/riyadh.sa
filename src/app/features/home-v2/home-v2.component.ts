@@ -23,6 +23,7 @@ import { ApiService } from "../../core/services/api.service";
 import { EventsService } from "../../core/services/events.service";
 import { GuidesService } from "../../core/services/guides.service";
 import { LangService } from "../../core/services/lang.service";
+import { LoaderService } from "../../core/services/loader.service";
 import { MetaService } from "../../core/services/meta.service";
 import { NewsService } from "../../core/services/news.service";
 import { ProjectsService } from "../../core/services/projects.service";
@@ -47,6 +48,8 @@ import {
   Coffee02Icon,
   HealtcareIcon,
   LocationStar02Icon,
+  PauseIcon,
+  PlayIcon,
   ShoppingBag03Icon,
   Wifi02Icon,
 } from "../../shared/icons";
@@ -319,11 +322,48 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
         background-position: center;
         background-size: cover;
       }
+      .hv2-hero-video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
       /* The same dark green veil as the previous home page's hero. */
       .hv2-hero-shade {
         position: absolute;
         inset: 0;
         background: rgba(9, 42, 30, 0.8);
+      }
+      /* Lighter over a video, so the video can be seen; the title stays readable. */
+      .hv2-hero-shade--video {
+        background: rgba(9, 42, 30, 0.55);
+      }
+      .hv2-hero-toggle {
+        position: absolute;
+        inset-inline-end: var(--hv2-pad);
+        bottom: 24px;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.35);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+      .hv2-hero-toggle hugeicons-icon {
+        display: inline-flex;
+      }
+      .hv2-hero-toggle:hover {
+        background: rgba(0, 0, 0, 0.55);
+      }
+      .hv2-hero-toggle:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
       }
       .hv2-hero-inner {
         position: relative;
@@ -827,7 +867,29 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
               heroReached().has(i) ? 'url(' + slide.image.url + ')' : null
             "
           ></div>
-          <div class="hv2-hero-shade"></div>
+          <!-- The slide's video, only while the slide is shown; the image above is its cover. -->
+          @if (heroIndex() === i && videoOf(slide); as video) {
+            <video
+              #heroVideo
+              class="hv2-hero-video"
+              [src]="video"
+              [poster]="slide.image.url"
+              [muted]="true"
+              [loop]="heroSlides().length === 1"
+              autoplay
+              playsinline
+              preload="auto"
+              aria-hidden="true"
+              tabindex="-1"
+              (canplay)="playMuted(heroVideo)"
+              (ended)="heroNext()"
+              (error)="onHeroVideoError()"
+            ></video>
+          }
+          <div
+            class="hv2-hero-shade"
+            [class.hv2-hero-shade--video]="!!videoOf(slide)"
+          ></div>
           <div class="hv2-hero-inner">
             <h2 class="hv2-hero-title">{{ slide.image.title }}</h2>
             @if (slide.link) {
@@ -841,6 +903,18 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
               </button>
             }
           </div>
+          @if (heroIndex() === i && videoOf(slide)) {
+            <button
+              type="button"
+              class="hv2-hero-toggle"
+              [attr.aria-label]="
+                (heroPaused() ? 'homeV2.hero.play' : 'homeV2.hero.pause') | translate
+              "
+              (click)="toggleHeroVideo()"
+            >
+              <hugeicons-icon [icon]="heroPaused() ? PlayIcon : PauseIcon" [size]="20" />
+            </button>
+          }
         </div>
       }
       @if (heroSlides().length > 1) {
@@ -1266,6 +1340,8 @@ export class HomeV2Component {
   readonly Calendar03Icon = Calendar03Icon;
   readonly ArrowLeft01Icon = ArrowLeft01Icon;
   readonly ArrowRight01Icon = ArrowRight01Icon;
+  readonly PlayIcon = PlayIcon;
+  readonly PauseIcon = PauseIcon;
 
   readonly planCards = PLAN_CARDS;
   readonly livingCards = LIVING_CARDS;
@@ -1283,6 +1359,8 @@ export class HomeV2Component {
   private readonly guidesService = inject(GuidesService);
   private readonly projectsService = inject(ProjectsService);
   private readonly langService = inject(LangService);
+  private readonly loaderService = inject(LoaderService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly metaService = inject(MetaService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -1292,6 +1370,14 @@ export class HomeV2Component {
   readonly heroIndex = signal(0);
   /** Slides whose picture is requested: the ones shown so far and the next one. */
   readonly heroReached = signal<ReadonlySet<number>>(new Set<number>());
+  /** The visitor paused the video of the slide on show. */
+  readonly heroPaused = signal(false);
+  /** Visitors who asked their device for less motion get the image, not the video. */
+  private readonly reducedMotion =
+    typeof matchMedia === "function" &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /** First-screen requests still on their way (the page loader is shown meanwhile). */
+  private pending = 0;
 
   readonly news = signal<NewsItem[]>([]);
   readonly newsLoading = signal(true);
@@ -1325,7 +1411,7 @@ export class HomeV2Component {
   private readonly wanted = new Set<LazyPart>();
 
   private readonly eventsTrack = viewChild<ElementRef<HTMLElement>>("eventsTrack");
-  private heroTimer?: ReturnType<typeof setInterval>;
+  private heroTimer?: ReturnType<typeof setTimeout>;
 
   get lang(): string {
     return this.langService.lang();
@@ -1340,7 +1426,10 @@ export class HomeV2Component {
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.load());
     this.metaService.setTitle("مدينة الرياض");
-    this.destroyRef.onDestroy(() => this.stopHero());
+    this.destroyRef.onDestroy(() => {
+      this.stopHero();
+      if (this.pending > 0) this.loaderService.hide();
+    });
   }
 
   /**
@@ -1360,6 +1449,14 @@ export class HomeV2Component {
   private load(): void {
     const lang = this.lang;
 
+    // The page loader, as on the previous home page: shown on opening the page
+    // and on changing the language, until the first screen's data has arrived.
+    this.pending = 2;
+    this.loaderService.show();
+    const arrived = () => {
+      if (--this.pending === 0) this.loaderService.hide();
+    };
+
     this.stopHero();
     this.heroIndex.set(0);
     this.api
@@ -1372,7 +1469,7 @@ export class HomeV2Component {
         this.heroSlides.set(slides.filter((s) => !!s?.image?.url));
         this.heroReached.set(new Set<number>());
         this.showHero(0);
-        this.startHero();
+        arrived();
       });
 
     this.newsLoading.set(true);
@@ -1392,6 +1489,7 @@ export class HomeV2Component {
       .subscribe(({ items }) => {
         this.news.set(items.slice(0, 3));
         this.newsLoading.set(false);
+        arrived();
       });
 
     // Parts already reached are loaded again (the language changed); the
@@ -1473,33 +1571,79 @@ export class HomeV2Component {
 
   heroGoTo(i: number): void {
     this.showHero(i);
-    this.startHero(); // a full interval before the next automatic change
   }
 
-  /** Shows slide i and gets the following slide's picture ready. */
+  heroNext(): void {
+    const count = this.heroSlides().length;
+    if (count > 1) this.showHero((this.heroIndex() + 1) % count);
+  }
+
+  /** Shows slide i, gets the following slide's picture ready and plans the next change. */
   private showHero(i: number): void {
     const count = this.heroSlides().length;
     if (!count) return;
     this.heroIndex.set(i);
+    this.heroPaused.set(false);
     const reached = new Set(this.heroReached());
     reached.add(i);
     reached.add((i + 1) % count);
     this.heroReached.set(reached);
+    this.scheduleHero();
   }
 
-  private startHero(): void {
+  /**
+   * The next automatic change. A slide with a picture stays 5 seconds. A slide
+   * with a video stays until the video ends (heroNext is called by the video);
+   * the long delay here only moves on if that never happens.
+   */
+  private scheduleHero(delay?: number): void {
     this.stopHero();
-    const count = this.heroSlides().length;
-    if (count < 2) return;
-    this.heroTimer = setInterval(
-      () => this.showHero((this.heroIndex() + 1) % count),
-      5000,
-    );
+    const slides = this.heroSlides();
+    if (slides.length < 2) return;
+    const current = slides[this.heroIndex()];
+    const wait = delay ?? (current && this.videoOf(current) ? 180000 : 5000);
+    this.heroTimer = setTimeout(() => this.heroNext(), wait);
   }
 
   private stopHero(): void {
-    if (this.heroTimer) clearInterval(this.heroTimer);
+    if (this.heroTimer) clearTimeout(this.heroTimer);
     this.heroTimer = undefined;
+  }
+
+  /** The address of a slide's video when the page plays it, else "". */
+  videoOf(slide: PromoSlide): string {
+    const video = slide.video;
+    return !this.reducedMotion && video?.type === "file" && video.url
+      ? video.url
+      : "";
+  }
+
+  /** Browsers start a video by themselves only when it is silent. */
+  playMuted(video: HTMLVideoElement): void {
+    video.muted = true;
+    if (video.paused && !this.heroPaused()) video.play().catch(() => undefined);
+  }
+
+  /** The video could not be played: the slide keeps its image and moves on as usual. */
+  onHeroVideoError(): void {
+    this.scheduleHero(5000);
+  }
+
+  /** Pause / resume the video of the slide on show; a paused slide stays. */
+  toggleHeroVideo(): void {
+    const video = this.host.nativeElement.querySelector<HTMLVideoElement>(
+      ".hv2-hero-video",
+    );
+    if (!video) return;
+    if (video.paused) {
+      this.heroPaused.set(false);
+      video.play().catch(() => undefined);
+      this.scheduleHero();
+    } else {
+      video.pause();
+      this.heroPaused.set(true);
+      this.stopHero();
+    }
   }
 
   /** A slide's link: another site opens as is, anything else is a route. */
