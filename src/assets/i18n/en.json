@@ -489,8 +489,6 @@
   },
   "homeV2": {
     "hero": {
-      "play": "Play the video",
-      "pause": "Pause the video",
       "label": "Highlights",
       "discover": "Discover more",
       "slide": "Slide {{n}}"
