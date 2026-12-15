@@ -33,6 +33,7 @@ import {
   Cancel01Icon,
   ArrowExpandDiagonalIcon,
 } from "../../../shared/icons";
+import { ItemLinkService } from "../../../core/services/item-link.service";
 
 @Component({
   selector: "app-project-detail",
@@ -885,6 +886,7 @@ export class ProjectDetailComponent {
   readonly ArrowExpandDiagonalIcon = ArrowExpandDiagonalIcon;
 
   private projectsService = inject(ProjectsService);
+  private itemLink = inject(ItemLinkService);
   private loaderService = inject(LoaderService);
   private sanitizer = inject(DomSanitizer);
   private translate = inject(TranslateService);
@@ -933,7 +935,7 @@ export class ProjectDetailComponent {
     if (parent) {
       items.push({
         label: parent.title,
-        route: ["/", lang, "moment", "projects", parent.nid],
+        route: ["/", lang, "moment", "projects", parent.link || parent.nid],
       });
     }
     items.push({ label: this.project()?.title ?? "..." });
@@ -987,12 +989,17 @@ export class ProjectDetailComponent {
           if (subId) {
             // Sub-project page: the parent (p) carries the nested sub-projects.
             this.parent.set(p);
-            this.project.set(
-              (p.subProjects ?? []).find((s) => s.nid === subId) ?? null,
-            );
+            // The address holds the sub-project's link, or its number in an older address.
+            const found =
+              (p.subProjects ?? []).find(
+                (s) => s.nid === subId || (!!s.link && s.link === subId),
+              ) ?? null;
+            this.project.set(found);
+            this.itemLink.show(subId, found?.link);
           } else {
             this.project.set(p);
           }
+          this.itemLink.show(id, p?.link);
           this.loading.set(false);
           this.loaderService.hide();
         },

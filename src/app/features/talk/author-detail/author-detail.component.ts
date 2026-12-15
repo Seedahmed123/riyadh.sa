@@ -523,7 +523,7 @@ import {
         } @else {
           <div class="posts-grid">
             @for (post of posts(); track post.nid) {
-              <a class="post-card" [routerLink]="['/', lang, 'post', post.nid]">
+              <a class="post-card" [routerLink]="['/', lang, 'post', post.link || post.nid]">
                 <div class="post-img-wrap">
                   @if (post.field_image) {
                     <img

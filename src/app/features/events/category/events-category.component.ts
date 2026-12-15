@@ -280,7 +280,7 @@ import {
                   [date]="(event.field_date | appDate: 'both') ?? ''"
                   [tag]="event.category ?? ''"
                   actionLabel="talk.readMore"
-                  [actionRoute]="['/', lang, 'events', event.link ?? event.nid]"
+                  [actionRoute]="['/', lang, 'events', event.link || event.nid]"
                   [linkState]="listCrumb() ? { crumb: listCrumb() } : null"
                 />
               </div>

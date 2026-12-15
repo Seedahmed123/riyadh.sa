@@ -28,6 +28,7 @@ import {
   EyeIcon,
   Comment01Icon,
 } from "../../shared/icons";
+import { ItemLinkService } from "../../core/services/item-link.service";
 
 @Component({
   selector: "app-post",
@@ -506,6 +507,7 @@ export class PostComponent implements OnDestroy {
   readonly Comment01Icon = Comment01Icon;
 
   private postsService = inject(PostsService);
+  private itemLink = inject(ItemLinkService);
   private loaderService = inject(LoaderService);
 
   id = input<string>("");
@@ -538,6 +540,7 @@ export class PostComponent implements OnDestroy {
       .subscribe({
         next: (data) => {
           this.post.set(data);
+          this.itemLink.show(id, data?.link);
           this.loading.set(false);
           this.loaderService.hide();
         },

@@ -259,7 +259,7 @@ import {
                 [title]="item.title"
                 [imageUrl]="item.field_image || 'assets/images/default-img.png'"
                 [tag]="item.categoryName || ''"
-                [actionRoute]="['/', lang, 'culture', 'gallery', item.link ?? item.nid]"
+                [actionRoute]="['/', lang, 'culture', 'gallery', item.link || item.nid]"
                 actionLabel="guide.details"
               />
             }

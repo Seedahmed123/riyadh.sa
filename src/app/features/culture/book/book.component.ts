@@ -145,7 +145,7 @@ const PAGE_SIZE = 12;
                 [title]="item.title"
                 [imageUrl]="item.field_image || 'assets/images/default-img.png'"
                 [tag]="item.category ?? ''"
-                [actionRoute]="['/', lang, 'culture', 'article', item.nid]"
+                [actionRoute]="['/', lang, 'culture', 'article', item.link || item.nid]"
                 actionLabel="talk.readMore"
               />
             }
@@ -302,6 +302,7 @@ export class BookComponent {
         next: (raw) => {
           this.items.set(raw.map((r: any) => ({
             nid:          String(r.id ?? r.nid ?? ''),
+            link:         r.link ?? '',
             title:        r.title ?? '',
             body_summary: r.body_summary ?? r.summary ?? '',
             field_image:  r.field_image ?? r.image_preview?.url ?? '',

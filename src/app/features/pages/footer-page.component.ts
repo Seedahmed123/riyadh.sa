@@ -6,6 +6,7 @@ import { SafeHtmlPipe } from "../../shared/pipes/safe-html.pipe";
 import { BreadcrumbComponent } from "../../shared/components/breadcrumb/breadcrumb.component";
 import { LangService } from "../../core/services/lang.service";
 import { HugeiconsIconComponent, FileNotFoundIcon } from "../../shared/icons";
+import { ItemLinkService } from "../../core/services/item-link.service";
 
 @Component({
   selector: "app-footer-page",
@@ -199,6 +200,7 @@ export class FooterPageComponent {
   readonly FileNotFoundIcon = FileNotFoundIcon;
 
   private footerService = inject(FooterService);
+  private itemLink = inject(ItemLinkService);
   private langService = inject(LangService);
 
   id = input<string>("");
@@ -227,6 +229,7 @@ export class FooterPageComponent {
     return this.footerService.getFooterPageById(id, lang).subscribe({
       next: (p) => {
         this.page.set(p);
+        this.itemLink.show(id, p?.link);
         this.loading.set(false);
         if (p?.title) {
           this.breadcrumbs.set([

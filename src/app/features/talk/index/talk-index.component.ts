@@ -703,7 +703,7 @@ interface PromoSlide {
                   "
                   [tag]="post.categoryName || ''"
                   [date]="(+post.created | appDate: 'both') || ''"
-                  [actionRoute]="['/', lang, 'post', post.link ??post.nid]"
+                  [actionRoute]="['/', lang, 'post', post.link || post.nid]"
                 />
               </div>
             }

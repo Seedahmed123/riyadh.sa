@@ -572,7 +572,7 @@ export class MomentServiceDetailComponent {
       this.loading.set(true);
       const sub = this.dirService.getServices().subscribe({
         next: (items) => {
-          this.item.set(items.find((i) => i.id === id) ?? null);
+          this.item.set(items.find((i) => i.id === id || (!!i.link && i.link === id)) ?? null);
           this.loading.set(false);
         },
         error: () => {

@@ -287,7 +287,7 @@ const SECTION_TITLE_KEY: Record<string, string> = {
                   "
                   [tag]="item.category ?? ''"
                   actionLabel="talk.readMore"
-                  [actionRoute]="['/', lang, section(), 'article', item.link ?? item.nid]"
+                  [actionRoute]="['/', lang, section(), 'article', item.link || item.nid]"
                   [linkState]="listCrumb() ? { crumb: listCrumb() } : null"
                 />
               </div>

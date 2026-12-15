@@ -5,6 +5,8 @@ import { ApiService } from './api.service';
 
 export interface FooterPage {
   nid: string;
+  /** The page's readable link (used in its address instead of the number). */
+  link: string;
   title: string;
   body: string;
   body_summary: string;
@@ -33,13 +35,15 @@ export class FooterService {
 
   getFooterPageById(id: string, lang = 'ar'): Observable<FooterPage | null> {
     return this.getFooterPages(lang).pipe(
-      map(pages => pages.find(p => p.nid === id) ?? null)
+      // The address holds the page's link, or its number in an older address.
+      map(pages => pages.find(p => p.nid === id || (!!p.link && p.link === id)) ?? null)
     );
   }
 
   private mapPage(raw: any): FooterPage {
     return {
       nid: String(raw.id ?? raw.nid ?? ''),
+      link: raw.link ?? '',
       title: raw.title ?? '',
       body: raw.body ?? '',
       body_summary: raw.body_summary ?? '',

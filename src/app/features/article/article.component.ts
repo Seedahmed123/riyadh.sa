@@ -36,6 +36,7 @@ import {
 } from "../../shared/icons";
 import { LastUpdatedComponent } from "../../shared/components/last-updated/last-updated.component";
 import { ImageLightboxComponent } from "../../shared/components/image-lightbox/image-lightbox.component";
+import { ItemLinkService } from "../../core/services/item-link.service";
 
 @Component({
   selector: "app-article",
@@ -895,6 +896,7 @@ export class ArticleComponent {
   readonly FileNotFoundIcon = FileNotFoundIcon;
 
   private newsService = inject(NewsService);
+  private itemLink = inject(ItemLinkService);
   private loaderService = inject(LoaderService);
   private metaService = inject(MetaService);
   private speechService = inject(SpeechService);
@@ -1067,6 +1069,7 @@ export class ArticleComponent {
         }
 
         this.article.set(data);
+        this.itemLink.show(id, data.link);
 
         this.metaService.setTitle(data.title);
         if (data.body) {

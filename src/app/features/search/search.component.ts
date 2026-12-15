@@ -827,17 +827,17 @@ export class SearchComponent {
     const lang = this.lang;
     switch (item.type) {
       case "news":
-        return ["/", lang, "article", item.nid];
+        return ["/", lang, "article", item.link || item.nid];
       case "about_city_article":
-        return ["/", lang, "city", "article", item.nid];
+        return ["/", lang, "city", "article", item.link || item.nid];
       case "tourism_article":
-        return ["/", lang, "tourism", "article", item.nid];
+        return ["/", lang, "tourism", "article", item.link || item.nid];
       case "guide":
-        return ["/", lang, "tourism", "guide", item.nid];
+        return ["/", lang, "tourism", "guide", item.link || item.nid];
       case "business_article":
-        return ["/", lang, "article", item.nid];
+        return ["/", lang, "article", item.link || item.nid];
       default:
-        return ["/", lang, "article", item.nid];
+        return ["/", lang, "article", item.link || item.nid];
     }
   }
 

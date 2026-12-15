@@ -33,6 +33,7 @@ import {
   FavouriteIcon,
   FileNotFoundIcon,
 } from "../../../shared/icons";
+import { ItemLinkService } from "../../../core/services/item-link.service";
 
 @Component({
   selector: "app-guide-detail",
@@ -810,6 +811,7 @@ export class GuideDetailComponent implements OnDestroy {
   readonly FileNotFoundIcon = FileNotFoundIcon;
 
   private guidesService = inject(GuidesService);
+  private itemLink = inject(ItemLinkService);
   private loaderService = inject(LoaderService);
   private sanitizer = inject(DomSanitizer);
 
@@ -842,6 +844,7 @@ export class GuideDetailComponent implements OnDestroy {
         .subscribe({
           next: (g) => {
             this.guide.set(g);
+            this.itemLink.show(id, g?.link);
             this.expanded.set(new Array(g.waypoints?.length ?? 0).fill(false));
             this.loading.set(false);
             this.loaderService.hide();

@@ -7,6 +7,8 @@ import { map, catchError } from 'rxjs/operators';
 
 export interface SearchResult {
   nid: string;
+  /** The item's readable link (used in its address instead of the number). */
+  link: string;
   title: string;
   body: string;
   type: string;
@@ -73,6 +75,7 @@ export class SearchService {
 
         const results: SearchResult[] = items.map(item => ({
           nid:   String(item.id ?? item.nid ?? ''),
+          link:  item.link ?? '',
           title: item.title ?? '',
           // body is raw HTML — strip tags for the excerpt
           body:  stripHtml(item.body ?? item.field_body ?? ''),

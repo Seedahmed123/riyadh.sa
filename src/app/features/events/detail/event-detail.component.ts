@@ -40,6 +40,7 @@ import {
 } from "../../../shared/icons";
 import { LastUpdatedComponent } from "../../../shared/components/last-updated/last-updated.component";
 import { ImageLightboxComponent } from "../../../shared/components/image-lightbox/image-lightbox.component";
+import { ItemLinkService } from "../../../core/services/item-link.service";
 
 /**
  * Full event detail page — mirrors the article page in look-and-feel and
@@ -801,7 +802,7 @@ import { ImageLightboxComponent } from "../../../shared/components/image-lightbo
                           ? (item.field_date | appDate: 'both')
                           : ''
                       "
-                      [actionRoute]="['/', lang, 'events', item.nid]"
+                      [actionRoute]="['/', lang, 'events', item.link || item.nid]"
                     />
                   }
                 </div>
@@ -847,6 +848,7 @@ export class EventDetailComponent {
   id = input<string>("");
 
   private eventsService = inject(EventsService);
+  private itemLink = inject(ItemLinkService);
   private newsService = inject(NewsService); // reused for /api/Comments + view increment
   private metaService = inject(MetaService);
   private translateService = inject(TranslateService);
@@ -938,6 +940,7 @@ export class EventDetailComponent {
     return this.eventsService.getEventById(id, this.lang).subscribe({
       next: (data) => {
         this.event.set(data);
+        this.itemLink.show(id, data?.link);
         if (data?.title) {
           this.metaService.setTitle(data.title);
           this.setBreadcrumbs(data.title);

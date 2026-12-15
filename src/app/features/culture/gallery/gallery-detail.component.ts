@@ -36,6 +36,7 @@ import {
   Mail01Icon,
   InternetIcon,
 } from "../../../shared/icons";
+import { ItemLinkService } from "../../../core/services/item-link.service";
 
 @Component({
   selector: "app-gallery-detail",
@@ -875,6 +876,7 @@ export class GalleryDetailComponent implements OnDestroy {
   id = input<string>("");
 
   private galleryService = inject(GalleryService);
+  private itemLink = inject(ItemLinkService);
   private loaderService = inject(LoaderService);
   private metaService = inject(MetaService);
   private sanitizer = inject(DomSanitizer);
@@ -916,6 +918,7 @@ export class GalleryDetailComponent implements OnDestroy {
       const sub = this.galleryService.getGalleryById(id).subscribe({
         next: (data) => {
           this.item.set(data);
+          this.itemLink.show(id, data?.link);
           this.loading.set(false);
           this.loaderService.hide();
         },

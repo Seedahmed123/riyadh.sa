@@ -383,7 +383,7 @@ const PAGE_SIZE = 12;
                     [title]="item.title"
                     [imageUrl]="item.image || 'assets/images/default-img.png'"
                     [tag]="item.tags[0]?.name || ''"
-                    [actionRoute]="['/', lang, 'moment', 'services', item.id]"
+                    [actionRoute]="['/', lang, 'moment', 'services', item.link || item.id]"
                     actionLabel="common.viewDetails"
                   />
                 }

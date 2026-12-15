@@ -43,7 +43,7 @@ import {
               "footer.links" | translate
             }}</span>
             @for (page of footerCol1(); track page.nid) {
-              <a [routerLink]="['/', lang, 'pages', page.nid]">{{
+              <a [routerLink]="['/', lang, 'pages', page.link || page.nid]">{{
                 page.title
               }}</a>
             }
@@ -160,7 +160,7 @@ import {
                   >&nbsp;
                   @if (privacyPage()) {
                     <a
-                      [routerLink]="['/', lang, 'pages', privacyPage()!.nid]"
+                      [routerLink]="['/', lang, 'pages', privacyPage()!.link || privacyPage()!.nid]"
                       >{{ "footer.privacy" | translate }}</a
                     >
                   } @else {
@@ -168,7 +168,7 @@ import {
                   }
                   &nbsp;
                   @for (page of footerCol2(); track page.nid) {
-                    &nbsp;<a [routerLink]="['/', lang, 'pages', page.nid]">{{
+                    &nbsp;<a [routerLink]="['/', lang, 'pages', page.link || page.nid]">{{
                       page.title
                     }}</a
                     >&nbsp;
