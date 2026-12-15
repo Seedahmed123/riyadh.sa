@@ -486,5 +486,88 @@
     "passwordMismatch": "Passwords do not match",
     "successMessage": "Password changed successfully",
     "backToLogin": "Back to Sign In"
+  },
+  "homeV2": {
+    "hero": {
+      "label": "Highlights",
+      "discover": "Discover more",
+      "slide": "Slide {{n}}"
+    },
+    "readMore": "Read more",
+    "details": "Details",
+    "previous": "Previous",
+    "next": "Next",
+    "news": {
+      "title": "Latest Riyadh News"
+    },
+    "plan": {
+      "title": "Plan your trip",
+      "intro": "Whether it is your first visit to the Saudi capital or you are planning to explore it again, the Riyadh City website has everything you need for an unforgettable experience.",
+      "stay": {
+        "title": "Places to stay",
+        "text": "Choose the stay that suits you: hotels, chalets, resorts and more."
+      },
+      "transport": {
+        "title": "Public transport",
+        "text": "Discover Riyadh Metro lines and bus stations to reach your destination quickly and easily."
+      },
+      "destinations": {
+        "title": "Tourist destinations",
+        "text": "Riyadh's mark on its culture — explore it at the most famous landmarks."
+      },
+      "food": {
+        "title": "Restaurants and cafés",
+        "text": "Get to know the best places to enjoy time with family and friends!"
+      },
+      "shopping": {
+        "title": "Shopping",
+        "text": "Everything you wish for and more in our many and varied markets."
+      },
+      "about": {
+        "title": "About Riyadh",
+        "text": "Learn about Riyadh's history, its climate and its ambitious, modern society."
+      }
+    },
+    "events": {
+      "title": "Riyadh's top events"
+    },
+    "destinations": {
+      "title": "Top destinations"
+    },
+    "living": {
+      "title": "Your guide to living in Riyadh",
+      "intro": "Whether you live in Riyadh or are thinking of moving here… you will find everything you need.",
+      "health": {
+        "title": "Healthcare",
+        "text": "Learn about Riyadh's integrated healthcare services, including modern hospitals and specialised clinics."
+      },
+      "education": {
+        "title": "Education and training",
+        "text": "Explore varied education options: public, private and international schools, universities, institutes and training centres for every level."
+      },
+      "business": {
+        "title": "Business and investment",
+        "text": "Discover promising investment opportunities in Riyadh, the region's capital of finance and business, and its growth-friendly environment."
+      },
+      "digital": {
+        "title": "Digital services",
+        "text": "Complete government transactions with ease through advanced digital platforms that save you time and effort."
+      },
+      "projects": {
+        "title": "Major projects",
+        "text": "Learn about the giant urban projects reshaping Riyadh and making it one of the world's most liveable cities."
+      },
+      "contacts": {
+        "title": "Important contact numbers",
+        "text": "For your comfort and safety, a list of the key emergency numbers and government entities you may need at any time."
+      }
+    },
+    "projects": {
+      "title": "Riyadh projects"
+    },
+    "x": {
+      "title": "Latest on X",
+      "open": "Go to post"
+    }
   }
 }

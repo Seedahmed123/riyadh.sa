@@ -7,8 +7,21 @@ export const routes: Routes = [
     path: ':lang',
     component: RootLayoutComponent,
     children: [
+      // ── Home page ───────────────────────────────────────────────────────
+      // The page that opens at /ar and /en. Two home pages exist side by side:
+      //   new design : ./features/home-v2/home-v2.component → HomeV2Component
+      //   previous   : ./features/home/home.component       → HomeComponent
+      // To go back to the previous home page, point this route at HomeComponent
+      // (swap the two lines of the import below). Nothing else has to change.
       {
         path: '',
+        loadComponent: () =>
+          import('./features/home-v2/home-v2.component').then(m => m.HomeV2Component),
+      },
+      // All news, with pages — the previous home page. "View all" of the news
+      // section of the new home page opens it.
+      {
+        path: 'news',
         loadComponent: () =>
           import('./features/home/home.component').then(m => m.HomeComponent),
       },
