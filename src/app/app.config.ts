@@ -6,7 +6,6 @@ import {
   withComponentInputBinding,
   withRouterConfig,
   withPreloading,
-  PreloadAllModules,
   withInMemoryScrolling,
 } from "@angular/router";
 import { provideHttpClient, withInterceptors } from "@angular/common/http";
@@ -14,6 +13,7 @@ import { provideAnimations } from "@angular/platform-browser/animations";
 import { TranslateModule, TranslateLoader } from "@ngx-translate/core";
 
 import { routes } from "./app.routes";
+import { IdlePreloadingStrategy } from "./core/idle-preloading.strategy";
 import { csrfInterceptor } from "./core/interceptors/csrf.interceptor";
 import { authInterceptor } from "./core/interceptors/auth.interceptor";
 import { langInterceptor } from "./core/interceptors/lang.interceptor";
@@ -26,7 +26,8 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       withRouterConfig({ paramsInheritanceStrategy: "always" }),
-      withPreloading(PreloadAllModules),
+      // Other pages' code is fetched once the opened page is loaded and idle.
+      withPreloading(IdlePreloadingStrategy),
       withInMemoryScrolling({ scrollPositionRestoration: "top" }),
     ),
     provideHttpClient(

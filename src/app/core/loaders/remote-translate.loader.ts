@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { TranslateLoader } from '@ngx-translate/core';
 import { Observable, forkJoin, of, shareReplay } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, map, timeout } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -19,6 +19,9 @@ export class RemoteTranslateLoader implements TranslateLoader {
       `${environment.apiUrl.replace(/\/+$/, '')}/media/sites/default/files/translation.json`
     )
     .pipe(
+      // The application waits for its texts before it draws. The texts bundled with
+      // the build are enough to start: do not wait long for the ones the CMS adds.
+      timeout(4000),
       catchError(() => of({} as Record<string, Record<string, string>>)),
       shareReplay(1)
     );

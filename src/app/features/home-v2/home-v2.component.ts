@@ -361,11 +361,14 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
         display: grid;
         gap: 16px;
       }
+      /* --hv2-cols is set by the page to the number of cards when the API
+         returns fewer than a full row, so a short row fills the width instead
+         of leaving a gap at its end. */
       .hv2-grid--3 {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(var(--hv2-cols, 3), minmax(0, 1fr));
       }
       .hv2-grid--4 {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(var(--hv2-cols, 4), minmax(0, 1fr));
       }
       .hv2-card {
         box-sizing: border-box;
@@ -716,7 +719,9 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
         >
           <div
             class="hv2-hero-bg"
-            [style.backgroundImage]="'url(' + slide.image.url + ')'"
+            [style.backgroundImage]="
+              heroReached().has(i) ? 'url(' + slide.image.url + ')' : null
+            "
           ></div>
           <div class="hv2-hero-shade"></div>
           <div class="hv2-hero-inner">
@@ -760,7 +765,7 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
               {{ "common.viewAll" | translate }}
             </a>
           </div>
-          <div class="hv2-grid hv2-grid--3">
+          <div class="hv2-grid hv2-grid--3" [style.--hv2-cols]="columns(news().length, 3)">
             @if (newsLoading()) {
               @for (n of three; track n) {
                 <div class="hv2-card" aria-hidden="true">
@@ -777,6 +782,7 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
                       [src]="item.field_image || fallbackImage"
                       [alt]="item.title"
                       loading="lazy"
+                      decoding="async"
                       (error)="useFallback($event)"
                     />
                   </div>
@@ -875,6 +881,7 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
                         [src]="item.field_image || fallbackImage"
                         [alt]="item.title"
                         loading="lazy"
+                        decoding="async"
                         (error)="useFallback($event)"
                       />
                     </div>
@@ -930,7 +937,10 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
               {{ "common.viewAll" | translate }}
             </a>
           </div>
-          <div class="hv2-grid hv2-grid--4">
+          <div
+            class="hv2-grid hv2-grid--4"
+            [style.--hv2-cols]="columns(destinations().length, 4)"
+          >
             @if (destinationsLoading()) {
               @for (n of four; track n) {
                 <div class="hv2-card" aria-hidden="true">
@@ -946,6 +956,7 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
                       [src]="item.field_image || fallbackImage"
                       [alt]="item.title"
                       loading="lazy"
+                      decoding="async"
                       (error)="useFallback($event)"
                     />
                   </div>
@@ -1010,7 +1021,10 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
               {{ "common.viewAll" | translate }}
             </a>
           </div>
-          <div class="hv2-grid hv2-grid--3">
+          <div
+            class="hv2-grid hv2-grid--3"
+            [style.--hv2-cols]="columns(projects().length, 3)"
+          >
             @if (projectsLoading()) {
               @for (n of three; track n) {
                 <div class="hv2-card" aria-hidden="true">
@@ -1026,6 +1040,7 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
                       [src]="item.field_image || fallbackImage"
                       [alt]="item.title"
                       loading="lazy"
+                      decoding="async"
                       (error)="useFallback($event)"
                     />
                   </div>
@@ -1120,6 +1135,8 @@ export class HomeV2Component {
 
   readonly heroSlides = signal<PromoSlide[]>([]);
   readonly heroIndex = signal(0);
+  /** Slides whose picture is requested: the ones shown so far and the next one. */
+  readonly heroReached = signal<ReadonlySet<number>>(new Set<number>());
 
   readonly news = signal<NewsItem[]>([]);
   readonly newsLoading = signal(true);
@@ -1156,6 +1173,15 @@ export class HomeV2Component {
     this.destroyRef.onDestroy(() => this.stopHero());
   }
 
+  /**
+   * Columns of a row of cards: a full row when there are enough cards, else as
+   * many columns as cards (never fewer than two, so a single card is not
+   * stretched across the page).
+   */
+  columns(count: number, full: number): number {
+    return count > 0 ? Math.max(2, Math.min(count, full)) : full;
+  }
+
   /** A route under the current language: ['news'] → ['/', 'ar', 'news']. */
   link(parts: string[]): string[] {
     return ["/", this.lang, ...parts];
@@ -1174,6 +1200,8 @@ export class HomeV2Component {
       )
       .subscribe((slides) => {
         this.heroSlides.set(slides.filter((s) => !!s?.image?.url));
+        this.heroReached.set(new Set<number>());
+        this.showHero(0);
         this.startHero();
       });
 
@@ -1251,8 +1279,19 @@ export class HomeV2Component {
   /* ── Hero ─────────────────────────────────────────────────────────────── */
 
   heroGoTo(i: number): void {
-    this.heroIndex.set(i);
+    this.showHero(i);
     this.startHero(); // a full interval before the next automatic change
+  }
+
+  /** Shows slide i and gets the following slide's picture ready. */
+  private showHero(i: number): void {
+    const count = this.heroSlides().length;
+    if (!count) return;
+    this.heroIndex.set(i);
+    const reached = new Set(this.heroReached());
+    reached.add(i);
+    reached.add((i + 1) % count);
+    this.heroReached.set(reached);
   }
 
   private startHero(): void {
@@ -1260,7 +1299,7 @@ export class HomeV2Component {
     const count = this.heroSlides().length;
     if (count < 2) return;
     this.heroTimer = setInterval(
-      () => this.heroIndex.update((i) => (i + 1) % count),
+      () => this.showHero((this.heroIndex() + 1) % count),
       5000,
     );
   }

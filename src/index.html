@@ -51,17 +51,47 @@
 
     <!-- Google Maps is loaded lazily by MomentProjectsComponent via callback API -->
 
-    <!-- Vendor scripts: loaded before Angular so globals (jQuery, Splide) are ready -->
-    <script src="assets/js/jquery-3.7.1.min.js"></script>
-    <script src="assets/js/bootstrap.bundle.min.js"></script>
-    <script src="assets/js/splide.min.js"></script>
-    <script src="assets/js/initstrings.js"></script>
-    <script src="assets/js/init.js"></script>
-    <script src="assets/js/custom.js"></script>
-    <script src="assets/js/utils.js"></script>
-    <script src="assets/js/Home.js"></script>
+    <!-- Bootstrap's script (menu collapse, dropdowns). "defer": it is fetched while the
+         page is read and runs before Angular starts, without holding the first paint.
+
+         The scripts of the old SharePoint portal are no longer loaded: jQuery, Splide,
+         init.js, initstrings.js, custom.js, utils.js and Home.js (about 690 kB, all of it
+         read before anything was drawn). Nothing in this Angular application uses them;
+         custom.js also sent requests to SharePoint addresses that do not exist here. -->
+    <script src="assets/js/bootstrap.bundle.min.js" defer></script>
   </head>
   <body>
-    <app-root></app-root>
+    <!-- Shown from the first moment, until the application has started and replaces it. -->
+    <app-root>
+      <style>
+        .app-splash {
+          position: fixed;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: #fff;
+        }
+        .app-splash i {
+          width: 44px;
+          height: 44px;
+          border: 4px solid #dff6e7;
+          border-top-color: #1b8354;
+          border-radius: 50%;
+          animation: app-splash 0.9s linear infinite;
+        }
+        @keyframes app-splash {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .app-splash i {
+            animation: none;
+          }
+        }
+      </style>
+      <div class="app-splash" role="status" aria-label="جارٍ التحميل"><i></i></div>
+    </app-root>
   </body>
 </html>
