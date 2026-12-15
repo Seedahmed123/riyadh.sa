@@ -138,4 +138,17 @@ export {
   // ── Misc ─────────────────────────────────────────────────────────────
   SignLanguageCIcon,
   Rotate360Icon,             // replaces hgi-view-360
+
+  // ── Home page (new design): featured icons of the two guide sections ─
+  Camera02Icon,
+  Bus01Icon,
+  BedDoubleIcon,
+  LocationStar02Icon,
+  ShoppingBag03Icon,
+  Coffee02Icon,
+  Briefcase03Icon,
+  BookEditIcon,
+  HealtcareIcon,             // spelled this way in the icon library
+  Building06Icon,
+  Wifi02Icon,
 } from '@hugeicons/core-free-icons';
