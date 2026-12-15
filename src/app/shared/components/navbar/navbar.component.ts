@@ -149,7 +149,10 @@ interface NavItem {
                           class="nav-item RCRCnav-item"
                           [class.dropdown]="isParentMenu(item.route)"
                           [class.open]="openDropdown() === i"
+                          [class.show]="hoveredDropdown() === i"
                           [class.parent-active]="isActive(item.route)"
+                          (mouseenter)="onMenuEnter(i, item.route)"
+                          (mouseleave)="onMenuLeave(i)"
                         >
                           @if (isParentMenu(item.route)) {
                             <a
@@ -175,7 +178,7 @@ interface NavItem {
                                         [queryParams]="
                                           child.queryParams ?? null
                                         "
-                                        (click)="openDropdown.set(null)"
+                                        (click)="closeMenus()"
                                       >
                                         {{ child.label }}
                                       </a>
@@ -272,8 +275,9 @@ interface NavItem {
                 <button
                   id="header-searchBTN"
                   class="text-muted-link search"
+                  [class.active]="searchBoxOpen()"
                   type="button"
-                  onclick="openSearchBox(!1)"
+                  (click)="openSearchBox()"
                   [title]="'header.search.title' | translate"
                 >
                   <hugeicons-icon [icon]="Search01Icon" [size]="20" />
@@ -324,14 +328,20 @@ interface NavItem {
         </div>
       </div>
 
-      <!-- Search box (shown/hidden by openSearchBox() from custom.js) -->
-      <div id="searchBox" class="searchBoxDiv">
+      <!-- Search box: opened by the header's search button, closed by its own button -->
+      <div
+        id="searchBox"
+        class="searchBoxDiv"
+        [style.display]="searchBoxOpen() ? 'block' : 'none'"
+      >
         <div class="RCRCcontainer">
           <a
             class="RCRC_SecondaryBTN p-0"
             id="closeSearch"
             data-ajax="false"
-            onclick="openSearchBox(true)"
+            role="button"
+            style="cursor: pointer"
+            (click)="closeSearchBox()"
           >
             <hugeicons-icon [icon]="Cancel01Icon" [size]="20" />
           </a>
@@ -464,6 +474,11 @@ export class NavbarComponent {
   navbarColor = input<string>("-primary");
 
   openDropdown = signal<number | null>(null);
+  /** The top menu the pointer is on (its panel is the one shown). */
+  hoveredDropdown = signal<number | null>(null);
+  private menuCloseTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Whether the search box under the header is open. */
+  searchBoxOpen = signal(false);
 
   navItems = signal<NavItem[]>([
     { label: "", route: "city", apiSection: "city" },
@@ -577,9 +592,7 @@ export class NavbarComponent {
 
   /** Navigate straight to a picked suggestion's detail page. */
   pickSuggestion(item: SearchResult): void {
-    if (typeof (window as any).openSearchBox === "function") {
-      (window as any).openSearchBox(true);
-    }
+    this.closeSearchBox();
     this.clearSuggestions();
     this.router.navigate(this.routeForResult(item));
   }
@@ -660,6 +673,43 @@ export class NavbarComponent {
     this.openDropdown.set(this.openDropdown() === i ? null : i);
   }
 
+  /* ── Top menus: a menu's panel is shown while the pointer is on the menu ──
+     (the styles show the panel of the item that has the class "show"). */
+
+  /** The pointer entered a top menu: show its panel, and only its panel. */
+  onMenuEnter(i: number, route: string): void {
+    if (!this.isParentMenu(route)) return;
+    clearTimeout(this.menuCloseTimer);
+    this.hoveredDropdown.set(i);
+  }
+
+  /** The pointer left a top menu: its panel closes a moment later, so that
+   *  crossing the small gap between the menu and its panel does not close it. */
+  onMenuLeave(i: number): void {
+    clearTimeout(this.menuCloseTimer);
+    this.menuCloseTimer = setTimeout(() => {
+      if (this.hoveredDropdown() === i) this.hoveredDropdown.set(null);
+    }, 150);
+  }
+
+  /** A link of a panel was chosen: close every menu. */
+  closeMenus(): void {
+    clearTimeout(this.menuCloseTimer);
+    this.openDropdown.set(null);
+    this.hoveredDropdown.set(null);
+  }
+
+  /* ── Search box under the header ── */
+
+  openSearchBox(): void {
+    this.searchBoxOpen.set(true);
+    this.closeMobileNav();
+  }
+
+  closeSearchBox(): void {
+    this.searchBoxOpen.set(false);
+  }
+
   /** Called by suggestion tag clicks — resolves the i18n key to the current-language
    *  string and fires a search navigation with that text as the query. */
   searchSuggestion(i18nKey: string): void {
@@ -670,10 +720,7 @@ export class NavbarComponent {
   navigateToSearch(q: string): void {
     if (!q?.trim()) return;
     this.clearSuggestions();
-    // Close the search box overlay (custom.js)
-    if (typeof (window as any).openSearchBox === "function") {
-      (window as any).openSearchBox(true);
-    }
+    this.closeSearchBox();
     this.router.navigate(["/", this.lang(), "search"], {
       queryParams: { q: q.trim(), page: 1 },
     });

@@ -125,8 +125,9 @@ import {
               <div class="accessibility-tools">
                 <a
                   class="colorBlind tools"
+                  [class.active]="colorBlind()"
                   href="#"
-                  onclick="javascript: void 0;"
+                  (click)="toggleColorBlind($event)"
                   [title]="'footer.color.blind' | translate"
                   id="colorBlind"
                   aria-label="Color Blind"
@@ -469,7 +470,33 @@ export class FooterComponent {
   currentYear = new Date().getFullYear();
   todayDate = "";
 
+  /** Colour-blind mode (the "eye" tool): a class on <html>, remembered on this
+   *  device. The stored values are the ones the site has always used:
+   *  "0" = on, "1" = off. */
+  colorBlind = signal(false);
+
+  toggleColorBlind(event: Event): void {
+    event.preventDefault();
+    this.applyColorBlind(!this.colorBlind());
+    try {
+      localStorage.setItem("colorb", this.colorBlind() ? "0" : "1");
+    } catch {
+      /* storage not available: the choice lasts for this visit only */
+    }
+  }
+
+  private applyColorBlind(on: boolean): void {
+    this.colorBlind.set(on);
+    document.documentElement.classList.toggle("mode-colorBlind", on);
+  }
+
   constructor() {
+    try {
+      if (localStorage.getItem("colorb") === "0") this.applyColorBlind(true);
+    } catch {
+      /* storage not available */
+    }
+
     effect((onCleanup) => {
       const lang = this.langService.lang(); // re-run on lang change
 

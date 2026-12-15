@@ -56,8 +56,10 @@
 
          The scripts of the old SharePoint portal are no longer loaded: jQuery, Splide,
          init.js, initstrings.js, custom.js, utils.js and Home.js (about 690 kB, all of it
-         read before anything was drawn). Nothing in this Angular application uses them;
-         custom.js also sent requests to SharePoint addresses that do not exist here. -->
+         read before anything was drawn). The four things custom.js did for this
+         application are now done by the application itself: the top menus opening on
+         hover and the search box (NavbarComponent), colour-blind mode (FooterComponent)
+         and the "back to top" button (RootLayoutComponent). -->
     <script src="assets/js/bootstrap.bundle.min.js" defer></script>
   </head>
   <body>

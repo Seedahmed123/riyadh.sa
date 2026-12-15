@@ -1,6 +1,14 @@
 /** @format */
 
-import { Component, OnInit, inject, signal, computed } from "@angular/core";
+import {
+  Component,
+  DestroyRef,
+  NgZone,
+  OnInit,
+  inject,
+  signal,
+  computed,
+} from "@angular/core";
 import {
   RouterOutlet,
   Router,
@@ -61,6 +69,7 @@ import { LastUpdatedComponent } from "../shared/components/last-updated/last-upd
     </div>
     <a
       class="scrollToTop h-bar-m"
+      [class.showScroll]="showScrollTop()"
       href="#"
       onclick="window.scrollTo({top:0,behavior:'smooth'});return false;"
       aria-label="Scroll to top"
@@ -82,6 +91,29 @@ export class RootLayoutComponent implements OnInit {
   lang = signal<string>("ar");
 
   protected readonly currentUrl = signal<string>("");
+
+  /** The "back to top" button: shown once the page is scrolled down, hidden
+   *  again at the very top. */
+  protected readonly showScrollTop = signal(false);
+
+  private readonly zone = inject(NgZone);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Follows the page's scrolling without making Angular re-check the whole
+   *  page on every scroll step: only a change of the button's state does. */
+  private watchScroll(): void {
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y > 200) this.showScrollTop.set(true);
+      else if (y === 0) this.showScrollTop.set(false);
+    };
+    this.zone.runOutsideAngular(() =>
+      window.addEventListener("scroll", onScroll, { passive: true }),
+    );
+    this.destroyRef.onDestroy(() =>
+      window.removeEventListener("scroll", onScroll),
+    );
+  }
 
   /**
    * Show the global feedback bar on every page EXCEPT:
@@ -116,6 +148,7 @@ export class RootLayoutComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.watchScroll();
     // Restore session: call /api/user?_format=json to check if a server session is active
     // (mirrors the old AngularJS project's user API call on app init)
     this.authService.getCurrentUser().subscribe({
