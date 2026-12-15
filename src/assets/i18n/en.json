@@ -565,6 +565,11 @@
     "projects": {
       "title": "Riyadh projects"
     },
+    "feedback": {
+      "rate": "Rate your experience on the site",
+      "pageUpdated": "Page last modified",
+      "platformUpdated": "Platform last updated"
+    },
     "x": {
       "title": "Latest on X",
       "open": "Go to post"

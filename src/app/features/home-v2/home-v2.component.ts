@@ -1,11 +1,16 @@
 /** @format */
 
 import {
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Directive,
   ElementRef,
   HostListener,
+  OnDestroy,
+  computed,
   inject,
+  output,
   signal,
   viewChild,
 } from "@angular/core";
@@ -101,12 +106,57 @@ const LIVING_CARDS: GuideCard[] = [
 ];
 
 /**
- * The "Latest on X" wall needs a source of posts, and the API has none yet.
- * While this is false the section is not shown and nothing is requested.
- * When the API serves the posts at /api/XPosts (id, text, image, url), set it
- * to true: the section then appears whenever the API returns posts.
+ * The "Latest on X" wall shows the posts the CMS serves at /api/XPosts
+ * (content type "X post": text, picture, link). The section appears when the
+ * API returns posts and stays hidden when it returns none. Set this to false
+ * to stop asking the API for them.
  */
-const X_WALL_SOURCE_READY = false;
+const X_WALL_SOURCE_READY = true;
+
+/** Where "Rate your experience on the site" goes, under /:lang. */
+const RATE_EXPERIENCE_ROUTE = ["contacts"];
+
+/**
+ * "Last update of the platform" shown at the end of the page: the date of the
+ * release. Change it with each release (year-month-day).
+ */
+const PLATFORM_UPDATED = "2026-12-15";
+
+/** The parts of the page whose data is asked for only when the visitor nears them. */
+type LazyPart = "events" | "destinations" | "projects" | "x";
+
+/**
+ * Tells when an element is about to come into view (once).
+ *
+ * The sections below the first screen ask the API for their data only then, so
+ * opening the page costs what its first screen costs: the hero and the news.
+ */
+@Directive({ selector: "[hv2WhenNear]", standalone: true })
+export class WhenNearDirective implements OnDestroy {
+  readonly hv2WhenNear = output<void>();
+  private observer?: IntersectionObserver;
+
+  constructor() {
+    const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    if (typeof IntersectionObserver === "undefined") {
+      queueMicrotask(() => this.hv2WhenNear.emit());
+      return;
+    }
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        this.observer?.disconnect();
+        this.hv2WhenNear.emit();
+      },
+      { rootMargin: "500px 0px" },
+    );
+    this.observer.observe(element);
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
+  }
+}
 
 const FALLBACK_IMAGE = "assets/images/default-img.png";
 
@@ -123,7 +173,16 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
 @Component({
   selector: "app-home-v2",
   standalone: true,
-  imports: [RouterLink, TranslatePipe, AppDatePipe, HugeiconsIconComponent],
+  // Everything the template shows is held in signals: the page is checked again
+  // only when one of them changes, not on every event anywhere in the site.
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    AppDatePipe,
+    HugeiconsIconComponent,
+    WhenNearDirective,
+  ],
   styles: [
     `
       :host {
@@ -574,18 +633,63 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
         break-inside: avoid;
         margin-bottom: 16px;
       }
-      .hv2-xwall .hv2-card-img {
-        height: auto;
-      }
-      .hv2-xwall .hv2-card-img img {
-        height: auto;
-      }
       .hv2-x-text {
         color: var(--hv2-text-display);
         font-size: 14px;
         line-height: 24px;
         white-space: pre-line;
         overflow-wrap: anywhere;
+      }
+
+      /* ── Was this page useful? / last update ───────────────── */
+      .hv2-feedback {
+        padding: 32px var(--hv2-pad);
+        background: #fff;
+      }
+      .hv2-feedback-wrap {
+        max-width: 1280px;
+        margin-inline: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .hv2-feedback-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        min-height: 40px;
+      }
+      .hv2-feedback-question {
+        color: var(--hv2-text);
+        font-family: var(--hv2-medium);
+        font-size: 16px;
+        line-height: 24px;
+      }
+      .hv2-link,
+      .hv2-link:visited {
+        color: var(--hv2-brand);
+        font-family: var(--hv2-medium);
+        font-size: 16px;
+        line-height: 24px;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .hv2-link:hover {
+        color: var(--hv2-brand-hover);
+      }
+      .hv2-link:focus-visible {
+        outline: 2px solid var(--hv2-text);
+        outline-offset: 2px;
+      }
+      .hv2-feedback-date {
+        color: #384250;
+        font-size: 14px;
+        line-height: 20px !important;
+      }
+      .hv2-sentinel {
+        height: 1px;
+        margin-top: -1px;
       }
 
       /* ── Waiting for data ──────────────────────────────────── */
@@ -843,7 +947,7 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
 
     <!-- ── Top events (carousel) ───────────────────────────── -->
     @if (eventsLoading() || events().length) {
-      <section class="hv2-section hv2-section--body">
+      <section class="hv2-section hv2-section--body" (hv2WhenNear)="want('events')">
         <div class="hv2-wrap">
           <div class="hv2-head">
             <h2 class="hv2-title">{{ "homeV2.events.title" | translate }}</h2>
@@ -926,7 +1030,7 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
 
     <!-- ── Top destinations ────────────────────────────────── -->
     @if (destinationsLoading() || destinations().length) {
-      <section class="hv2-section">
+      <section class="hv2-section" (hv2WhenNear)="want('destinations')">
         <div class="hv2-wrap">
           <div class="hv2-head">
             <h2 class="hv2-title">{{ "homeV2.destinations.title" | translate }}</h2>
@@ -1013,7 +1117,7 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
 
     <!-- ── Riyadh projects ─────────────────────────────────── -->
     @if (projectsLoading() || projects().length) {
-      <section class="hv2-section">
+      <section class="hv2-section" (hv2WhenNear)="want('projects')">
         <div class="hv2-wrap">
           <div class="hv2-head">
             <h2 class="hv2-title">{{ "homeV2.projects.title" | translate }}</h2>
@@ -1067,7 +1171,10 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
       </section>
     }
 
-    <!-- ── Latest on X (shown once the API serves the posts) ── -->
+    <!-- ── Latest on X (shown when the API returns posts) ──── -->
+    @if (xWallReady) {
+      <div class="hv2-sentinel" (hv2WhenNear)="want('x')"></div>
+    }
     @if (xPosts().length) {
       <section class="hv2-section hv2-section--body">
         <div class="hv2-wrap">
@@ -1087,7 +1194,13 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
               <article class="hv2-card">
                 @if (post.image) {
                   <div class="hv2-card-img">
-                    <img [src]="post.image" alt="" loading="lazy" />
+                    <img
+                      [src]="post.image"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      (error)="useFallback($event)"
+                    />
                   </div>
                 }
                 <p class="hv2-x-text">{{ post.text }}</p>
@@ -1107,6 +1220,46 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
         </div>
       </section>
     }
+
+    <!-- ── Was this page useful? / last update ─────────────── -->
+    <section class="hv2-feedback">
+      <div class="hv2-feedback-wrap">
+        <div class="hv2-feedback-row" aria-live="polite">
+          @if (feedback() === null) {
+            <span class="hv2-feedback-question">{{ "feedback.question" | translate }}</span>
+            <button
+              type="button"
+              class="hv2-btn hv2-btn--outline"
+              (click)="feedback.set(true)"
+            >
+              {{ "feedback.yes" | translate }}
+            </button>
+            <button
+              type="button"
+              class="hv2-btn hv2-btn--outline"
+              (click)="feedback.set(false)"
+            >
+              {{ "feedback.no" | translate }}
+            </button>
+          } @else {
+            <span class="hv2-feedback-question">
+              {{ (feedback() ? "feedback.thanks" : "feedback.sorry") | translate }}
+            </span>
+          }
+          <a class="hv2-link" [routerLink]="link(rateRoute)">
+            {{ "homeV2.feedback.rate" | translate }}
+          </a>
+        </div>
+        @if (pageUpdated(); as when) {
+          <p class="hv2-feedback-date">
+            {{ "homeV2.feedback.pageUpdated" | translate }}: {{ when }}
+          </p>
+        }
+        <p class="hv2-feedback-date">
+          {{ "homeV2.feedback.platformUpdated" | translate }}: {{ platformUpdated() }}
+        </p>
+      </div>
+    </section>
   `,
 })
 export class HomeV2Component {
@@ -1118,6 +1271,8 @@ export class HomeV2Component {
   readonly livingCards = LIVING_CARDS;
   readonly viewAll = VIEW_ALL;
   readonly xAccountUrl = X_ACCOUNT_URL;
+  readonly xWallReady = X_WALL_SOURCE_READY;
+  readonly rateRoute = RATE_EXPERIENCE_ROUTE;
   readonly fallbackImage = FALLBACK_IMAGE;
   readonly three = [1, 2, 3];
   readonly four = [1, 2, 3, 4];
@@ -1153,6 +1308,21 @@ export class HomeV2Component {
   readonly projectsLoading = signal(true);
 
   readonly xPosts = signal<XPost[]>([]);
+
+  /** The visitor's answer to "was this page useful?" (null = not answered). */
+  readonly feedback = signal<boolean | null>(null);
+
+  /** When the page's content last changed: its newest news item. */
+  readonly pageUpdated = computed(() => {
+    const newest = Math.max(0, ...this.news().map((n) => Number(n.created) || 0));
+    return newest ? this.fullDate(new Date(newest), true) : "";
+  });
+  readonly platformUpdated = computed(() =>
+    this.fullDate(new Date(PLATFORM_UPDATED + "T12:00:00+03:00"), false),
+  );
+
+  /** Parts below the first screen that the visitor has come near to. */
+  private readonly wanted = new Set<LazyPart>();
 
   private readonly eventsTrack = viewChild<ElementRef<HTMLElement>>("eventsTrack");
   private heroTimer?: ReturnType<typeof setInterval>;
@@ -1224,55 +1394,78 @@ export class HomeV2Component {
         this.newsLoading.set(false);
       });
 
-    this.eventsLoading.set(true);
-    this.eventsService
-      .getEvents({ lang, items: 9, page: 0 })
-      .pipe(
-        catchError(() => of([] as EventItem[])),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((items) => {
-        this.events.set(items.slice(0, 9));
-        this.eventsLoading.set(false);
-        // The arrows depend on the width of what was just drawn.
-        setTimeout(() => this.updateArrows());
-      });
+    // Parts already reached are loaded again (the language changed); the
+    // others wait until the visitor nears them.
+    for (const part of this.wanted) this.loadPart(part);
+  }
 
-    this.destinationsLoading.set(true);
-    this.guidesService
-      .getGuides(0, 4)
-      .pipe(
-        catchError(() => of({ items: [] as Guide[], total: 0 })),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe(({ items }) => {
-        this.destinations.set(items.slice(0, 4));
-        this.destinationsLoading.set(false);
-      });
+  /** Called by a section when it is about to come into view. */
+  want(part: LazyPart): void {
+    if (this.wanted.has(part)) return;
+    this.wanted.add(part);
+    this.loadPart(part);
+  }
 
-    this.projectsLoading.set(true);
-    this.projectsService
-      .getProjects()
-      .pipe(
-        catchError(() => of([] as Project[])),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((items) => {
-        this.projects.set(items.slice(0, 3));
-        this.projectsLoading.set(false);
-      });
+  private loadPart(part: LazyPart): void {
+    const lang = this.lang;
+    switch (part) {
+      case "events":
+        this.eventsLoading.set(true);
+        this.eventsService
+          .getEvents({ lang, items: 6, page: 0 })
+          .pipe(
+            catchError(() => of([] as EventItem[])),
+            takeUntilDestroyed(this.destroyRef),
+          )
+          .subscribe((items) => {
+            this.events.set(items.slice(0, 6));
+            this.eventsLoading.set(false);
+            // The arrows depend on the width of what was just drawn.
+            setTimeout(() => this.updateArrows());
+          });
+        break;
 
-    if (X_WALL_SOURCE_READY) {
-      this.api
-        .getList<Record<string, unknown>>("/api/XPosts", {
-          _format: "json",
-          langcode: lang,
-        })
-        .pipe(
-          catchError(() => of([] as Record<string, unknown>[])),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe((items) => this.xPosts.set(this.toXPosts(items)));
+      case "destinations":
+        this.destinationsLoading.set(true);
+        this.guidesService
+          .getGuides(0, 4)
+          .pipe(
+            catchError(() => of({ items: [] as Guide[], total: 0 })),
+            takeUntilDestroyed(this.destroyRef),
+          )
+          .subscribe(({ items }) => {
+            this.destinations.set(items.slice(0, 4));
+            this.destinationsLoading.set(false);
+          });
+        break;
+
+      case "projects":
+        this.projectsLoading.set(true);
+        this.projectsService
+          .getProjects()
+          .pipe(
+            catchError(() => of([] as Project[])),
+            takeUntilDestroyed(this.destroyRef),
+          )
+          .subscribe((items) => {
+            this.projects.set(items.slice(0, 3));
+            this.projectsLoading.set(false);
+          });
+        break;
+
+      case "x":
+        if (!X_WALL_SOURCE_READY) break;
+        this.api
+          .getList<Record<string, unknown>>("/api/XPosts", {
+            _format: "json",
+            langcode: lang,
+          })
+          .pipe(
+            catchError(() => of([] as Record<string, unknown>[])),
+            takeUntilDestroyed(this.destroyRef),
+          )
+          .subscribe((items) => this.xPosts.set(this.toXPosts(items)));
+        break;
     }
   }
 
@@ -1352,6 +1545,50 @@ export class HomeV2Component {
       .replace(/&nbsp;/g, " ")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  /**
+   * A date as the end of the page shows it, in the page's language:
+   * "٤ جمادى الأولى ١٤٤٨هـ الموافق ١٥ أكتوبر ٢٠٢٦م – ٤:١٣ م بتوقيت السعودية"
+   * (the time and the time zone only when withTime is true).
+   */
+  private fullDate(date: Date, withTime: boolean): string {
+    if (isNaN(date.getTime())) return "";
+    const ar = this.lang === "ar";
+    const zone = "Asia/Riyadh";
+    const day: Intl.DateTimeFormatOptions = {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: zone,
+    };
+    try {
+      const hijri = new Intl.DateTimeFormat(
+        ar ? "ar-SA-u-ca-islamic-umalqura-nu-arab" : "en-GB-u-ca-islamic-umalqura",
+        day,
+      )
+        .format(date)
+        .replace(/\s+هـ$/, "هـ");
+      const gregorian = new Intl.DateTimeFormat(
+        ar ? "ar-u-ca-gregory-nu-arab" : "en-GB",
+        day,
+      ).format(date);
+      let text = ar
+        ? `${hijri} الموافق ${gregorian}م`
+        : `${hijri}, corresponding to ${gregorian}`;
+      if (withTime) {
+        const time = new Intl.DateTimeFormat(ar ? "ar-u-nu-arab" : "en-GB", {
+          hour: "numeric",
+          minute: "2-digit",
+          hour12: true,
+          timeZone: zone,
+        }).format(date);
+        text += ar ? ` – ${time} بتوقيت السعودية` : ` – ${time} Saudi Arabia time`;
+      }
+      return text;
+    } catch {
+      return "";
+    }
   }
 
   useFallback(event: Event): void {
