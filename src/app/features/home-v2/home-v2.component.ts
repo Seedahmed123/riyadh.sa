@@ -1173,7 +1173,7 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
                 <article class="hv2-card">
                   <div class="hv2-card-img">
                     <img
-                      [src]="item.field_image || fallbackImage"
+                      [src]="projectImage(item) || fallbackImage"
                       [alt]="item.title"
                       loading="lazy"
                       decoding="async"
@@ -1656,6 +1656,12 @@ export class HomeV2Component {
     } catch {
       return "";
     }
+  }
+
+  /** A project card's picture: the one the Projects page shows for the same project
+   *  (the project's second picture, else its first). */
+  projectImage(project: Project): string {
+    return project.images?.[1] || project.field_image || "";
   }
 
   useFallback(event: Event): void {

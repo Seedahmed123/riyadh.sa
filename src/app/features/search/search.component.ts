@@ -44,6 +44,10 @@ const TYPE_LABELS: Record<string, { ar: string; en: string }> = {
   business_article: { ar: "الأعمال", en: "Business" },
   tourism_article: { ar: "السياحة", en: "Tourism" },
   guide: { ar: "دليل السياحة", en: "Guide" },
+  event: { ar: "الفعاليات", en: "Events" },
+  art_culture_article: { ar: "الفن والثقافة", en: "Art & Culture" },
+  project: { ar: "مشاريع الرياض", en: "Riyadh Projects" },
+  post: { ar: "مدونة الرياض", en: "Riyadh Blog" },
 };
 
 @Component({
@@ -603,7 +607,7 @@ const TYPE_LABELS: Record<string, { ar: string; en: string }> = {
         <!-- Results list -->
       } @else {
         <div class="results-list">
-          @for (item of displayedResults(); track item.nid) {
+          @for (item of displayedResults(); track item.type + '/' + (item.link || item.nid)) {
             <div class="result-row">
               <!-- Title + type badge -->
               <div class="row-top">
@@ -834,6 +838,14 @@ export class SearchComponent {
         return ["/", lang, "tourism", "article", item.link || item.nid];
       case "guide":
         return ["/", lang, "tourism", "guide", item.link || item.nid];
+      case "event":
+        return ["/", lang, "events", item.link || item.nid];
+      case "art_culture_article":
+        return ["/", lang, "culture", "article", item.link || item.nid];
+      case "project":
+        return ["/", lang, "moment", "projects", item.link || item.nid];
+      case "post":
+        return ["/", lang, "post", item.link || item.nid];
       case "business_article":
         return ["/", lang, "article", item.link || item.nid];
       default:
@@ -923,8 +935,10 @@ export class SearchComponent {
     key: SortKey,
     dir: "asc" | "desc" = "desc",
   ): SearchResult[] {
-    // sort by nid as a proxy for date (higher nid = newer)
-    const sorted = [...items].sort((a, b) => Number(b.nid) - Number(a.nid));
+    // newest first, by the item's date
+    const sorted = [...items].sort(
+      (a, b) => (Number(b.created) || 0) - (Number(a.created) || 0),
+    );
     return dir === "asc" ? sorted.reverse() : sorted;
   }
 }

@@ -670,7 +670,7 @@ const PAGE_SIZE = 12;
                   "
                   [date]="(item.created | appDate: 'both') ?? ''"
                   [tag]="''"
-                  [actionRoute]="['article', item.link || item.nid]"
+                  [actionRoute]="['/', lang, 'article', item.link || item.nid]"
                 />
               </div>
             }

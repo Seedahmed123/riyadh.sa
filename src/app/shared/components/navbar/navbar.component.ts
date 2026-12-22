@@ -369,7 +369,7 @@ interface NavItem {
                       {{ "common.loading" | translate }}
                     </div>
                   } @else if (suggestions().length) {
-                    @for (s of suggestions(); track s.nid) {
+                    @for (s of suggestions(); track s.type + '/' + (s.link || s.nid)) {
                       <button
                         type="button"
                         class="search-suggest__item"
@@ -607,6 +607,14 @@ export class NavbarComponent {
         return ["/", lang, "tourism", "article", item.link || item.nid];
       case "guide":
         return ["/", lang, "tourism", "guide", item.link || item.nid];
+      case "event":
+        return ["/", lang, "events", item.link || item.nid];
+      case "art_culture_article":
+        return ["/", lang, "culture", "article", item.link || item.nid];
+      case "project":
+        return ["/", lang, "moment", "projects", item.link || item.nid];
+      case "post":
+        return ["/", lang, "post", item.link || item.nid];
       default:
         return ["/", lang, "article", item.link || item.nid];
     }

@@ -853,7 +853,7 @@ import { ItemLinkService } from "../../core/services/item-link.service";
                         item.field_image || 'assets/images/default-img.png'
                       "
                       [date]="item.created | appDate: 'both'"
-                       [actionRoute]="['article', item.link || item.nid]"
+                      [actionRoute]="['/', lang, 'article', item.link || item.nid]"
                     />
                   }
                 </div>
