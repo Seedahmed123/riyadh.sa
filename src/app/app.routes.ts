@@ -18,12 +18,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/home-v2/home-v2.component').then(m => m.HomeV2Component),
       },
-      // All news, with pages — the previous home page. "View all" of the news
-      // section of the new home page opens it.
+      // All news, with pages: a list page with its breadcrumb. "View all" of the home
+      // page's news section and "News" in the Riyadh City menu open it.
       {
         path: 'news',
         loadComponent: () =>
-          import('./features/home/home.component').then(m => m.HomeComponent),
+          import('./features/news-list/news-list.component').then(m => m.NewsListComponent),
       },
       {
         path: 'login',

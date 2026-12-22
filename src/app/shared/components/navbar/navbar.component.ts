@@ -535,6 +535,7 @@ export class NavbarComponent implements AfterViewInit {
         "tabbar.3",
         "tabbar.1",
         "tabbar.0",
+        "nav.news",
       ];
       const sub = forkJoin({
         labels: this.translate.get(labelKeys),
@@ -545,7 +546,11 @@ export class NavbarComponent implements AfterViewInit {
             label: labels["tabbar.5"],
             route: "city",
             apiSection: "city",
-            children: sections["city"] ?? [],
+            // "News" comes first: the list of all news is part of this menu.
+            children: [
+              { label: labels["nav.news"], route: "news" },
+              ...(sections["city"] ?? []),
+            ],
           },
           {
             label: labels["navbar.projects"],
@@ -690,6 +695,9 @@ export class NavbarComponent implements AfterViewInit {
     const url = this.router.url.split("?")[0].split("#")[0];
     const lang = this.lang();
     if (route === "talk" && url.startsWith(`/${lang}/post/`)) return true;
+    // The list of all news is an entry of the Riyadh City menu.
+    if (route === "city" && (url === `/${lang}/news` || url.startsWith(`/${lang}/news/`)))
+      return true;
     // The Projects item points at /moment/projects but represents the whole
     // moment section — keep it highlighted across /moment/*.
     if (route.startsWith("moment") && url.startsWith(`/${lang}/moment`))
