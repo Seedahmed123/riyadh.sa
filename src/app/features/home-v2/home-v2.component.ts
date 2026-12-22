@@ -21,14 +21,12 @@ import { catchError, of } from "rxjs";
 
 import { ApiService } from "../../core/services/api.service";
 import { EventsService } from "../../core/services/events.service";
-import { GuidesService } from "../../core/services/guides.service";
 import { LangService } from "../../core/services/lang.service";
 import { LoaderService } from "../../core/services/loader.service";
 import { MetaService } from "../../core/services/meta.service";
 import { NewsService } from "../../core/services/news.service";
 import { ProjectsService } from "../../core/services/projects.service";
 import { EventItem } from "../../core/models/event.model";
-import { Guide } from "../../core/models/guide.model";
 import { NewsItem } from "../../core/models/news.model";
 import { Project } from "../../core/models/project.model";
 import { PromoSlide } from "../../core/models/promo-slider.model";
@@ -76,12 +74,24 @@ export interface XPost {
    changed in one place. Routes are written without the language: the page
    adds /ar or /en itself. */
 
+/** "Top destinations" is the tourism section with this grid name (/tourism/l/attraction):
+    its articles fill the section and "View all" opens it. */
+const DESTINATIONS_SECTION = "attraction";
+
 const VIEW_ALL = {
   news: ["news"],
   events: ["events", "all"],
-  destinations: ["tourism", "guide"],
+  destinations: ["tourism", "l", DESTINATIONS_SECTION],
   projects: ["moment", "projects"],
 };
+
+/** What a destination card shows. */
+interface DestinationCard {
+  nid: string;
+  link: string;
+  title: string;
+  field_image: string;
+}
 
 /** The account the "Latest on X" section links to. */
 const X_ACCOUNT_URL = "https://x.com/RiyadhCitySA";
@@ -1103,7 +1113,7 @@ const FALLBACK_IMAGE = "assets/images/default-img.png";
                     <a
                       class="hv2-btn hv2-btn--neutral"
                       [routerLink]="
-                        link(['tourism', 'guide', item.link || item.nid])
+                        link(['tourism', 'article', item.link || item.nid])
                       "
                     >
                       {{ "homeV2.details" | translate }}
@@ -1312,7 +1322,6 @@ export class HomeV2Component {
   private readonly api = inject(ApiService);
   private readonly newsService = inject(NewsService);
   private readonly eventsService = inject(EventsService);
-  private readonly guidesService = inject(GuidesService);
   private readonly projectsService = inject(ProjectsService);
   private readonly langService = inject(LangService);
   private readonly loaderService = inject(LoaderService);
@@ -1340,7 +1349,7 @@ export class HomeV2Component {
   readonly eventsAtStart = signal(true);
   readonly eventsAtEnd = signal(true);
 
-  readonly destinations = signal<Guide[]>([]);
+  readonly destinations = signal<DestinationCard[]>([]);
   readonly destinationsLoading = signal(true);
 
   readonly projects = signal<Project[]>([]);
@@ -1478,14 +1487,29 @@ export class HomeV2Component {
 
       case "destinations":
         this.destinationsLoading.set(true);
-        this.guidesService
-          .getGuides(0, 4)
+        // The first four articles of the "Top destinations" tourism section, in the order
+        // the section's own page shows them (pinned ones first).
+        this.api
+          .getList<Record<string, any>>("/api/TourismArticles", {
+            _format: "json",
+            grid_name: DESTINATIONS_SECTION,
+            langcode: lang,
+            page: "0",
+            items_per_page: "4",
+          })
           .pipe(
-            catchError(() => of({ items: [] as Guide[], total: 0 })),
+            catchError(() => of([] as Record<string, any>[])),
             takeUntilDestroyed(this.destroyRef),
           )
-          .subscribe(({ items }) => {
-            this.destinations.set(items.slice(0, 4));
+          .subscribe((items) => {
+            this.destinations.set(
+              items.slice(0, 4).map((raw) => ({
+                nid: String(raw["id"] ?? raw["nid"] ?? ""),
+                link: raw["link"] ?? "",
+                title: raw["title"] ?? "",
+                field_image: ApiService.imageUrl(raw),
+              })),
+            );
             this.destinationsLoading.set(false);
           });
         break;
