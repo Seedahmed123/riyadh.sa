@@ -1,5 +1,7 @@
 import { Component, inject, signal, computed, effect } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { of } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { ApiService } from '../../../core/services/api.service';
 import { LoaderService } from '../../../core/services/loader.service';
 import { NewsService } from '../../../core/services/news.service';
@@ -286,6 +288,15 @@ export class BookComponent {
   }
   */
 
+  /** A menu name as plain text (the API may send "&amp;" for "&"). */
+  private static plain(text: string): string {
+    return String(text ?? '')
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&#0?39;|&apos;/g, "'")
+      .trim();
+  }
+
   constructor() {
     effect((onCleanup) => {
       const lang = this.langService.lang();
@@ -293,12 +304,33 @@ export class BookComponent {
       this.visibleCount.set(12);
       this.loaderService.show();
 
-      // Use the ArtCultureArticles endpoint — same as the culture section-list pages
-      const sub = this.apiService.getList<any>('/api/ArtCultureArticles', {
-        '_format': 'json',
-        langcode: lang,
-        items_per_page: '100',
-      }).subscribe({
+      // The books are the art & culture articles whose section ("Grid name") is this page's own
+      // entry of the side menu — "كتاب الشهر" / "Book of the Month". The entry is found by its
+      // link (…/book), so the page follows the name the menu gives it; the API then returns the
+      // articles of the section with that name.
+      const fallbackName = lang === 'ar' ? 'كتاب الشهر' : 'Book of the Month';
+      const list = (gridName?: string) =>
+        this.apiService.getList<any>('/api/ArtCultureArticles', {
+          '_format': 'json',
+          langcode: lang,
+          items_per_page: '100',
+          ...(gridName ? { grid_name: gridName } : {}),
+        });
+
+      const sub = this.apiService
+        .getList<any>('/api/ArtCultureSidebar', { '_format': 'json', langcode: lang })
+        .pipe(
+          catchError(() => of([] as any[])),
+          map((menu) => {
+            const entry = menu.find((m: any) => /(^|\/)book\/?$/i.test(String(m?.link ?? '')));
+            return BookComponent.plain(entry?.name ?? entry?.translatable_name ?? '') || fallbackName;
+          }),
+          switchMap((sectionName) => list(sectionName)),
+          // Until the first book is put in the section, the page lists the area's articles as it
+          // did before — it is never left empty by this change alone.
+          switchMap((books) => (books.length ? of(books) : list())),
+        )
+        .subscribe({
         next: (raw) => {
           this.items.set(raw.map((r: any) => ({
             nid:          String(r.id ?? r.nid ?? ''),
