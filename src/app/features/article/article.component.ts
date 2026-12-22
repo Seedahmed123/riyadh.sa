@@ -197,6 +197,14 @@ import { ItemLinkService } from "../../core/services/item-link.service";
         transform: scale(1.02);
       }
 
+      /* Pictures inside the body come from [innerHTML], so only a ::ng-deep rule reaches them.
+         Every picture gets the rounded corners the editor gives a picture it inserts — whether
+         or not the picture still carries that inline style (the editor drops it when a picture
+         is resized). */
+      :host ::ng-deep .article-body img {
+        border-radius: 8px;
+      }
+
       /* Body */
       .article-body {
         font-family: var(--IBMPlexSansAR-R);

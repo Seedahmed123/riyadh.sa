@@ -31,6 +31,22 @@ html[lang="en-us"] .header {
   font-family: var(--IBMPlexSans-M);
 }
 
+/* The header stays at the top of the screen once the page is scrolled past it (wide screens:
+   on a phone the open menu is taller than the screen and must scroll with the page). */
+@media (min-width: 993px) {
+  .header-slot--stuck {
+    height: 72px;
+  }
+
+  .header.header--stuck {
+    position: fixed;
+    top: 0;
+    inset-inline: 0;
+    z-index: 1000;
+    background-color: var(--colors-white);
+  }
+}
+
 .Logo-MenuItems {
   height: 100%;
   width: 100%;

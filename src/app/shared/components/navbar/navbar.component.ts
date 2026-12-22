@@ -1,13 +1,18 @@
 /** @format */
 
 import {
+  AfterViewInit,
   Component,
+  DestroyRef,
+  ElementRef,
   HostListener,
+  NgZone,
   ViewEncapsulation,
   effect,
   inject,
   input,
   signal,
+  viewChild,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router, RouterLink, NavigationEnd } from "@angular/router";
@@ -69,8 +74,10 @@ interface NavItem {
       "
     />
 
-    <!-- Main header: logo + nav -->
-    <header class="header">
+    <!-- Main header: logo + nav. The slot keeps the header's place in the page when the header
+         itself is fixed to the top of the screen (see watchScroll). -->
+    <div #headerSlot class="header-slot" [class.header-slot--stuck]="stuck()">
+    <header class="header" [class.header--stuck]="stuck()">
       <div class="Logo-MenuItems">
         <!-- Logo -->
         <div id="logoRCRC" class="header-logo">
@@ -445,9 +452,10 @@ interface NavItem {
         </div>
       </div>
     </header>
+    </div>
   `,
 })
-export class NavbarComponent {
+export class NavbarComponent implements AfterViewInit {
   readonly Menu01Icon = Menu01Icon;
   readonly Search01Icon = Search01Icon;
   readonly Mail01Icon = Mail01Icon;
@@ -474,6 +482,33 @@ export class NavbarComponent {
   navbarColor = input<string>("-primary");
 
   openDropdown = signal<number | null>(null);
+
+  /* ── The header stays in view while the page is scrolled ──
+     Once its place in the page has been scrolled past, the header is fixed to the top of the
+     screen (wide screens only — see the styles); its slot keeps the page from jumping. */
+  stuck = signal(false);
+  private headerSlot = viewChild<ElementRef<HTMLElement>>("headerSlot");
+  private zone = inject(NgZone);
+  private destroyRef = inject(DestroyRef);
+
+  ngAfterViewInit(): void {
+    const onScroll = () => {
+      const slot = this.headerSlot()?.nativeElement;
+      if (!slot) return;
+      const past = slot.getBoundingClientRect().top < 0;
+      if (past !== this.stuck()) this.stuck.set(past);
+    };
+    // Outside Angular's zone: the page is re-checked only when the state changes.
+    this.zone.runOutsideAngular(() => {
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
+    });
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    });
+    onScroll();
+  }
   /** The top menu the pointer is on (its panel is the one shown). */
   hoveredDropdown = signal<number | null>(null);
   private menuCloseTimer: ReturnType<typeof setTimeout> | undefined;
