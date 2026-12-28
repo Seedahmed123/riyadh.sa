@@ -20,7 +20,6 @@ import {
   PlayStoreIcon,
   AppleIcon,
   NewTwitterIcon,
-  YoutubeIcon,
   InstagramIcon,
   TiktokIcon,
   Facebook02Icon,
@@ -136,16 +135,6 @@ import {
                   aria-label="Snapchat"
                 >
                   <hugeicons-icon [icon]="SnapchatIcon" [size]="20" />
-                </a>
-                <a
-                  href="https://www.youtube.com/@RiyadhCitySA"
-                  [title]="'footer.social.youtube' | translate"
-                  class="youtube links"
-                  target="_blank"
-                  rel="noopener"
-                  aria-label="YouTube"
-                >
-                  <hugeicons-icon [icon]="YoutubeIcon" [size]="20" />
                 </a>
               </div>
             </div>
@@ -479,7 +468,6 @@ export class FooterComponent {
   readonly PlayStoreIcon = PlayStoreIcon;
   readonly AppleIcon = AppleIcon;
   readonly NewTwitterIcon = NewTwitterIcon;
-  readonly YoutubeIcon = YoutubeIcon;
   readonly InstagramIcon = InstagramIcon;
   readonly TiktokIcon = TiktokIcon;
   readonly Facebook02Icon = Facebook02Icon;

@@ -83,19 +83,15 @@
   flex-wrap: wrap;
 }
 
-/* Six social links: one row where the column holds them (6 x 38px + 5 x 6px = 258px), otherwise
-   two even rows of three, never five and one left over. */
+/* Five social links: one row where the column holds them (5 x 38px + 4 x 8px = 222px), otherwise
+   three and two, never four and one left over. */
 .social {
   container-type: inline-size;
 }
 
-.social-link {
-  gap: 6px;
-}
-
-@container (max-width: 257px) {
+@container (max-width: 221px) {
   .social-link {
-    max-width: 126px;
+    max-width: 130px;
   }
 }
 
