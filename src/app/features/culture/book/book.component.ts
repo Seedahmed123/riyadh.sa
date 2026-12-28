@@ -1,6 +1,7 @@
 import { Component, inject, signal, computed, effect } from '@angular/core';
+import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { ApiService } from '../../../core/services/api.service';
 import { LoaderService } from '../../../core/services/loader.service';
@@ -135,7 +136,7 @@ const PAGE_SIZE = 12;
         } @else if (items().length === 0) {
           <div style="text-align:center;padding:60px 0;color:var(--colors-gray-400)">
             <hugeicons-icon [icon]="EmptyIcon" [size]="48" />
-            <p style="margin-top:12px;font-family:var(--IBMPlexSansAR-R)">{{ 'common.noItems' | translate }}</p>
+            <p style="margin-top:12px;font-family:var(--IBMPlexSansAR-R)">{{ 'culture.book.none' | translate }}</p>
           </div>
 
         <!-- Grid -->
@@ -223,6 +224,7 @@ export class BookComponent {
   private apiService    = inject(ApiService);
   private loaderService = inject(LoaderService);
   private langService   = inject(LangService);
+  private router        = inject(Router);
 
   get lang(): string { return this.langService.lang(); }
 
@@ -304,34 +306,61 @@ export class BookComponent {
       this.visibleCount.set(12);
       this.loaderService.show();
 
-      // The books are the art & culture articles whose section ("Grid name") is this page's own
-      // entry of the side menu — "كتاب الشهر" / "Book of the Month". The entry is found by its
-      // link (…/book), so the page follows the name the menu gives it; the API then returns the
-      // articles of the section with that name.
+      // The Book of the Month is decided by PUBLISHING: the books are the art & culture articles
+      // whose section ("Grid name") is this page's own entry of the side menu — "كتاب الشهر" /
+      // "Book of the Month" — and the API returns the published ones only, newest first.
+      //   • one published book  → it IS the book of the month: its article opens directly;
+      //   • several published   → they are listed, newest first;
+      //   • none published      → the page says so. Nothing else is listed in their place.
+      // The entry is found by its link (…/book) or its book icon, so the page follows the name the
+      // menu gives the section; the section is also tried under its grid name and under "book".
       const fallbackName = lang === 'ar' ? 'كتاب الشهر' : 'Book of the Month';
-      const list = (gridName?: string) =>
+      const list = (gridName: string) =>
         this.apiService.getList<any>('/api/ArtCultureArticles', {
           '_format': 'json',
           langcode: lang,
           items_per_page: '100',
-          ...(gridName ? { grid_name: gridName } : {}),
-        });
+          grid_name: gridName,
+        }).pipe(catchError(() => of([] as any[])));
+      // the first of the section's possible names that has books
+      const firstWithBooks = (names: string[]): Observable<any[]> =>
+        names.length === 0
+          ? of([] as any[])
+          : list(names[0]).pipe(
+              switchMap((books) => (books.length || names.length === 1 ? of(books) : firstWithBooks(names.slice(1)))),
+            );
 
       const sub = this.apiService
         .getList<any>('/api/ArtCultureSidebar', { '_format': 'json', langcode: lang })
         .pipe(
           catchError(() => of([] as any[])),
           map((menu) => {
-            const entry = menu.find((m: any) => /(^|\/)book\/?$/i.test(String(m?.link ?? '')));
-            return BookComponent.plain(entry?.name ?? entry?.translatable_name ?? '') || fallbackName;
+            const entry =
+              menu.find((m: any) => /(^|\/)book\/?$/i.test(String(m?.link ?? ''))) ??
+              menu.find((m: any) => /^book/i.test(String(m?.icon ?? '')));
+            const names = [
+              BookComponent.plain(entry?.name ?? entry?.translatable_name ?? ''),
+              BookComponent.plain(entry?.grid_name ?? ''),
+              fallbackName,
+              'book',
+            ].filter((n) => n.length > 0);
+            return names.filter((n, at) => names.findIndex((x) => x.toLowerCase() === n.toLowerCase()) === at);
           }),
-          switchMap((sectionName) => list(sectionName)),
-          // Until the first book is put in the section, the page lists the area's articles as it
-          // did before — it is never left empty by this change alone.
-          switchMap((books) => (books.length ? of(books) : list())),
+          switchMap((names) => firstWithBooks(names)),
         )
         .subscribe({
         next: (raw) => {
+          if (raw.length === 1) {
+            // the one published book is the Book of the Month: open it (Back returns to where
+            // the visitor came from, not to an empty step)
+            const only = raw[0];
+            const address = String(only.link || only.id || only.nid || '');
+            if (address) {
+              this.loaderService.hide();
+              this.router.navigate(['/', lang, 'culture', 'article', address], { replaceUrl: true });
+              return;
+            }
+          }
           this.items.set(raw.map((r: any) => ({
             nid:          String(r.id ?? r.nid ?? ''),
             link:         r.link ?? '',

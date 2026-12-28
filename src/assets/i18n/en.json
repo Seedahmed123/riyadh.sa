@@ -112,6 +112,7 @@
     "news": "Arts & Culture News",
     "gallery": "Art Gallery",
     "book": "Library",
+    "book.none": "There is no Book of the Month published at the moment",
     "add": "Add Artwork"
   },
   "gallery": {
