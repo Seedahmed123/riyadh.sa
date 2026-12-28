@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable, forkJoin, of } from 'rxjs';
-import { map, catchError, shareReplay } from 'rxjs/operators';
+import { map, catchError, shareReplay, switchMap } from 'rxjs/operators';
 import { ApiService } from './api.service';
 
 export interface NavSubItem {
@@ -39,22 +39,6 @@ export class NavbarApiService {
     return this.cache.get(lang)!;
   }
 
-  /** The art & culture menu's "Book of the Month" entry: by its link, its book icon or its name. */
-  private isBookOfTheMonth(raw: any): boolean {
-    const link = String(raw?.link ?? '');
-    const icon = String(raw?.icon ?? '');
-    const name = this.decodeEntities(String(raw?.name ?? raw?.translatable_name ?? ''))
-      .replace(/\s+/g, ' ')
-      .trim()
-      .toLowerCase();
-    return (
-      /(^|\/)book\/?$/i.test(link) ||
-      /^book/i.test(icon) ||
-      name === 'كتاب الشهر' ||
-      name === 'book of the month'
-    );
-  }
-
   /** Decode common HTML entities returned by the API (e.g. &amp; → &) */
   private decodeEntities(str: string): string {
     return str
@@ -69,16 +53,68 @@ export class NavbarApiService {
   /** Generic sidebar API (tourism, culture, city/about-riyadh) */
   private fetchSection(apiName: string, section: string, lang: string): Observable<NavSubItem[]> {
     return this.api.getList<any>(`/api/${apiName}`, { '_format': 'json', langcode: lang }).pipe(
-      map(items =>
-        items
-          .filter((raw: any) => raw.name ?? raw.translatable_name)
-          .map((raw: any) => ({
-            label: this.decodeEntities(raw.name ?? raw.translatable_name ?? ''),
-            route: this.resolveRoute(raw, section),
-          } as NavSubItem))
-      ),
+      switchMap(items => {
+        const entries = items.filter((raw: any) => raw.name ?? raw.translatable_name);
+        const subs = entries.map((raw: any) => ({
+          label: this.decodeEntities(raw.name ?? raw.translatable_name ?? ''),
+          route: this.resolveRoute(raw, section),
+        } as NavSubItem));
+
+        // "Book of the Month" opens the book that is PUBLISHED now — not the one article its link
+        // in the CMS was last pointed at by hand.
+        const at = section === 'culture' ? entries.findIndex((raw: any) => this.isBookOfTheMonth(raw)) : -1;
+        if (at < 0) return of(subs);
+        return this.publishedBookRoute(subs[at].label, lang).pipe(
+          map(route => {
+            if (route) subs[at] = { ...subs[at], route };
+            return subs;
+          }),
+        );
+      }),
       catchError(() => of([]))
     );
+  }
+
+  /** The art & culture menu's "Book of the Month" entry: by its book icon or its name. */
+  private isBookOfTheMonth(raw: any): boolean {
+    const icon = String(raw?.icon ?? '');
+    const name = this.decodeEntities(String(raw?.name ?? raw?.translatable_name ?? ''))
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+    return /^book/i.test(icon) || name === 'كتاب الشهر' || name === 'book of the month';
+  }
+
+  /**
+   * The address of the Book of the Month: the newest PUBLISHED art & culture article whose section
+   * ("Grid name") is the Book of the Month. The API lists published articles only, newest first, so
+   * publishing another book — and unpublishing the old one — changes what the menu opens.
+   * The section is asked for by the entry's own name, then by its Arabic / English name and "book"
+   * (whichever term the editor picked). '' when no book is published: the entry keeps its CMS link.
+   */
+  private publishedBookRoute(entryName: string, lang: string): Observable<string> {
+    const all = [entryName.trim(), 'كتاب الشهر', 'Book of the Month', 'book'].filter(n => n.length > 0);
+    const names = all.filter((n, i) => all.findIndex(x => x.toLowerCase() === n.toLowerCase()) === i);
+
+    const first = (rest: string[]): Observable<string> => {
+      if (rest.length === 0) return of('');
+      return this.api
+        .getList<any>('/api/ArtCultureArticles', {
+          '_format': 'json',
+          langcode: lang,
+          items_per_page: '1',
+          grid_name: rest[0],
+        })
+        .pipe(
+          catchError(() => of([] as any[])),
+          switchMap(books => {
+            const book = books[0];
+            const address = book ? String(book.link || book.id || book.nid || '') : '';
+            return address ? of(`culture/article/${address}`) : first(rest.slice(1));
+          }),
+        );
+    };
+    return first(names);
   }
 
   /** Events categories → events/{shortname} per category (max 5) */
@@ -107,12 +143,6 @@ export class NavbarApiService {
    *   would otherwise leak into the breadcrumb trail).
    */
   private resolveRoute(raw: any, section: string): string {
-    // "Book of the Month" always opens its own page, which shows the book that is PUBLISHED now.
-    // In the CMS this entry's link used to be changed by hand every month to point at one article
-    // (/culture/article/14866): whatever is stored there is not followed any more.
-    if (section === 'culture' && this.isBookOfTheMonth(raw)) {
-      return 'culture/book';
-    }
     if (raw.grid_name) {
       return `${section}/l/${raw.grid_name}`;
     }
