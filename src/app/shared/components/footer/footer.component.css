@@ -80,6 +80,23 @@
   display: flex;
   gap: var(--spacing-md);
   justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+/* Six social links: one row where the column holds them (6 x 38px + 5 x 6px = 258px), otherwise
+   two even rows of three, never five and one left over. */
+.social {
+  container-type: inline-size;
+}
+
+.social-link {
+  gap: 6px;
+}
+
+@container (max-width: 257px) {
+  .social-link {
+    max-width: 126px;
+  }
 }
 
 .accessibility-tools a,

@@ -23,6 +23,8 @@ import {
   YoutubeIcon,
   InstagramIcon,
   TiktokIcon,
+  Facebook02Icon,
+  SnapchatIcon,
   ViewIcon,
   SignLanguageCIcon,
   Calendar03Icon,
@@ -86,7 +88,7 @@ import {
               }}</span>
               <div class="social-link">
                 <a
-                  href="https://twitter.com/RiyadhCitySA"
+                  href="https://x.com/riyadhcitysa"
                   [title]="'footer.social.x' | translate"
                   class="twitter links"
                   target="_blank"
@@ -94,6 +96,46 @@ import {
                   aria-label="X"
                 >
                   <hugeicons-icon [icon]="NewTwitterIcon" [size]="20" />
+                </a>
+                <a
+                  href="https://www.instagram.com/riyadhcitysa"
+                  [title]="'footer.social.instagram' | translate"
+                  class="instagram links"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Instagram"
+                >
+                  <hugeicons-icon [icon]="InstagramIcon" [size]="20" />
+                </a>
+                <a
+                  href="https://www.facebook.com/RiyadhCitySA"
+                  [title]="'footer.social.facebook' | translate"
+                  class="facebook links"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Facebook"
+                >
+                  <hugeicons-icon [icon]="Facebook02Icon" [size]="20" />
+                </a>
+                <a
+                  href="https://www.tiktok.com/@riyadhcitysa"
+                  [title]="'footer.social.tiktok' | translate"
+                  class="tiktok links"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="TikTok"
+                >
+                  <hugeicons-icon [icon]="TiktokIcon" [size]="20" />
+                </a>
+                <a
+                  href="https://www.snapchat.com/@riyadhcitysa"
+                  [title]="'footer.social.snapchat' | translate"
+                  class="snapchat links"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Snapchat"
+                >
+                  <hugeicons-icon [icon]="SnapchatIcon" [size]="20" />
                 </a>
                 <a
                   href="https://www.youtube.com/@RiyadhCitySA"
@@ -104,16 +146,6 @@ import {
                   aria-label="YouTube"
                 >
                   <hugeicons-icon [icon]="YoutubeIcon" [size]="20" />
-                </a>
-                <a
-                  href="https://www.instagram.com/RiyadhCitySA"
-                  [title]="'footer.social.instagram' | translate"
-                  class="instagram links"
-                  target="_blank"
-                  rel="noopener"
-                  aria-label="Instagram"
-                >
-                  <hugeicons-icon [icon]="InstagramIcon" [size]="20" />
                 </a>
               </div>
             </div>
@@ -450,6 +482,8 @@ export class FooterComponent {
   readonly YoutubeIcon = YoutubeIcon;
   readonly InstagramIcon = InstagramIcon;
   readonly TiktokIcon = TiktokIcon;
+  readonly Facebook02Icon = Facebook02Icon;
+  readonly SnapchatIcon = SnapchatIcon;
   readonly ViewIcon = ViewIcon;
   readonly SignLanguageCIcon = SignLanguageCIcon;
   readonly Calendar03Icon = Calendar03Icon;

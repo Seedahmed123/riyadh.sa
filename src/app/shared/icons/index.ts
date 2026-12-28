@@ -120,6 +120,7 @@ export {
   Facebook02Icon,
   Instagram as InstagramIcon,
   Linkedin02Icon,
+  SnapchatIcon,
   TiktokIcon,
   TwitterIcon,
   NewTwitterIcon,
