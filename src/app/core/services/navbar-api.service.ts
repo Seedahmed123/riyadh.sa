@@ -39,6 +39,22 @@ export class NavbarApiService {
     return this.cache.get(lang)!;
   }
 
+  /** The art & culture menu's "Book of the Month" entry: by its link, its book icon or its name. */
+  private isBookOfTheMonth(raw: any): boolean {
+    const link = String(raw?.link ?? '');
+    const icon = String(raw?.icon ?? '');
+    const name = this.decodeEntities(String(raw?.name ?? raw?.translatable_name ?? ''))
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+    return (
+      /(^|\/)book\/?$/i.test(link) ||
+      /^book/i.test(icon) ||
+      name === 'كتاب الشهر' ||
+      name === 'book of the month'
+    );
+  }
+
   /** Decode common HTML entities returned by the API (e.g. &amp; → &) */
   private decodeEntities(str: string): string {
     return str
@@ -91,6 +107,12 @@ export class NavbarApiService {
    *   would otherwise leak into the breadcrumb trail).
    */
   private resolveRoute(raw: any, section: string): string {
+    // "Book of the Month" always opens its own page, which shows the book that is PUBLISHED now.
+    // In the CMS this entry's link used to be changed by hand every month to point at one article
+    // (/culture/article/14866): whatever is stored there is not followed any more.
+    if (section === 'culture' && this.isBookOfTheMonth(raw)) {
+      return 'culture/book';
+    }
     if (raw.grid_name) {
       return `${section}/l/${raw.grid_name}`;
     }
