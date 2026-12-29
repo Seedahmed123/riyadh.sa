@@ -96,14 +96,17 @@ interface DestinationCard {
 /** The account the "Latest on X" section links to. */
 const X_ACCOUNT_URL = "https://x.com/RiyadhCitySA";
 
-/** "Plan your trip" — in reading order (first card is at the start side). */
+/** "Plan your trip" — in reading order (first card is at the start side).
+    Each card opens its own page: a tourism or city section by its grid name
+    (/tourism/l/Hotels, /city/l/AboutRiyadh…), or an article by its link
+    (/city/article/transportation). The names are the CMS's, letter for letter. */
 const PLAN_CARDS: GuideCard[] = [
-  { key: "stay", icon: BedDoubleIcon, route: ["tourism"] },
-  { key: "transport", icon: Bus01Icon, route: ["moment"] },
-  { key: "destinations", icon: Camera02Icon, route: ["tourism", "guide"] },
-  { key: "food", icon: Coffee02Icon, route: ["tourism"] },
-  { key: "shopping", icon: ShoppingBag03Icon, route: ["tourism"] },
-  { key: "about", icon: LocationStar02Icon, route: ["city"] },
+  { key: "stay", icon: BedDoubleIcon, route: ["tourism", "l", "Hotels"] },
+  { key: "transport", icon: Bus01Icon, route: ["city", "article", "transportation"] },
+  { key: "destinations", icon: Camera02Icon, route: ["tourism", "l", DESTINATIONS_SECTION] },
+  { key: "food", icon: Coffee02Icon, route: ["tourism", "l", "Restaurants-Cafes"] },
+  { key: "shopping", icon: ShoppingBag03Icon, route: ["tourism", "l", "shop"] },
+  { key: "about", icon: LocationStar02Icon, route: ["city", "l", "AboutRiyadh"] },
 ];
 
 /** "Your guide to living in Riyadh" — in reading order. */
