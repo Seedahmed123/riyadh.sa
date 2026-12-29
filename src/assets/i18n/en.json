@@ -322,7 +322,16 @@
     "sortRelevance": "Most relevant",
     "sortNewest": "Newest",
     "sortOldest": "Oldest",
-    "viewResult": "View"
+    "viewResult": "View",
+    "period": "Period",
+    "periodAny": "Any time",
+    "periodWeek": "Past week",
+    "periodMonth": "Past month",
+    "periodYear": "Past year",
+    "clearFilters": "Clear filters",
+    "noResultsHint": "Try fewer words, or clear the filters.",
+    "type": "Type",
+    "inContent": "The search covers the titles and the text of the pages."
   },
   "notFound": {
     "title": "An error occurred",

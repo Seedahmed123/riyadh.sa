@@ -322,7 +322,16 @@
     "sortRelevance": "الأكثر صلة",
     "sortNewest": "الأحدث",
     "sortOldest": "الأقدم",
-    "viewResult": "عرض"
+    "viewResult": "عرض",
+    "period": "الفترة",
+    "periodAny": "أي وقت",
+    "periodWeek": "آخر أسبوع",
+    "periodMonth": "آخر شهر",
+    "periodYear": "آخر سنة",
+    "clearFilters": "مسح التصفية",
+    "noResultsHint": "جرّب كلمات أقل، أو أزل التصفية.",
+    "type": "النوع",
+    "inContent": "البحث يشمل عناوين الصفحات ونصوصها."
   },
   "notFound": {
     "title": "حدث خطأ",

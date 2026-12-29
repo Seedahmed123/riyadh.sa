@@ -14,6 +14,8 @@ import { FormsModule } from "@angular/forms";
 import {
   SearchService,
   SearchResult,
+  SearchSort,
+  SEARCH_TYPE_KEYS,
   ITEMS_PER_PAGE,
 } from "../../core/services/search.service";
 import { LangService } from "../../core/services/lang.service";
@@ -36,7 +38,42 @@ import {
   ArrowDown01Icon,
 } from "../../shared/icons";
 
-type SortKey = "relevance" | "newest" | "oldest";
+type SortKey = SearchSort;
+
+/** The periods the results can be narrowed to, and their length in days. */
+type Period = "any" | "week" | "month" | "year";
+const PERIOD_DAYS: Record<Period, number> = { any: 0, week: 7, month: 30, year: 365 };
+const PERIODS: Period[] = ["any", "week", "month", "year"];
+const SORTS: SortKey[] = ["relevance", "newest", "oldest"];
+
+/* ── Showing where the words were found ──────────────────────────────────────
+   The API sends the words it searched for in a normalized spelling (ا for أ إ آ,
+   ه for ة, ي for ى, no tashkeel). The page marks them in the title and the
+   excerpt as they are really written there, so each letter is matched with its
+   other spellings, and marks between letters are allowed. */
+const MARKS = "[\\u064B-\\u065F\\u0670\\u0640]*";
+function letterPattern(c: string): string {
+  switch (c) {
+    case "ا": return "[اأإآٱ]";
+    case "ي": return "[يىئ]";
+    case "ه": return "[هة]";
+    case "و": return "[وؤ]";
+  }
+  if (c >= "0" && c <= "9") return "[" + c + String.fromCharCode(0x0660 + Number(c)) + "]";
+  return c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function wordsPattern(words: string[]): RegExp | null {
+  const parts = words
+    .filter((w) => w && w.length >= 2)
+    .sort((a, b) => b.length - a.length)
+    .map((w) => Array.from(w).map(letterPattern).join(MARKS));
+  if (!parts.length) return null;
+  try {
+    return new RegExp("(" + parts.join("|") + ")", "giu");
+  } catch {
+    return null;
+  }
+}
 
 const TYPE_LABELS: Record<string, { ar: string; en: string }> = {
   news: { ar: "أخبار", en: "News" },
@@ -229,6 +266,66 @@ const TYPE_LABELS: Record<string, { ar: string; en: string }> = {
         font-family: var(--IBMPlexSansAR-M);
         color: #000;
         background: var(--colors-gray-100, #f3f4f6);
+      }
+
+      /* One more look for a drop-down button: outlined (sort, period) */
+      .filter-btn.plain {
+        background: #fff;
+        color: var(--colors-gray-950, #111);
+        border: 1px solid var(--colors-gray-300, #d2d6db);
+      }
+      .filter-btn.plain:hover {
+        background: var(--colors-gray-50, #f9fafb);
+      }
+      .filter-btn.plain:focus {
+        background: #fff;
+        outline: 2px solid var(--colors-gray-950) !important;
+      }
+      .filter-option {
+        white-space: nowrap;
+      }
+      .filter-option .count {
+        color: var(--colors-gray-500, #6b7280);
+        margin-inline-start: 8px;
+        font-size: 0.85em;
+      }
+      .filter-dropdown.end {
+        inset-inline-start: auto;
+        inset-inline-end: 0;
+      }
+      .active-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 4px 0 12px;
+        font-size: var(--Text-smF, 14px);
+        color: var(--colors-gray-700);
+      }
+      .active-filters .chip {
+        background: var(--colors-gray-100, #f3f4f6);
+        border-radius: 9999px;
+        padding: 2px 12px;
+      }
+      .active-filters .clear {
+        background: none;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        text-decoration: underline;
+        color: inherit;
+        font: inherit;
+      }
+      .search-scope {
+        margin: 2px 0 0;
+        font-size: var(--Text-smF, 14px);
+        color: var(--colors-gray-500, #6b7280);
+      }
+      mark.hit {
+        background: #fff3bf;
+        color: inherit;
+        padding: 0 1px;
+        border-radius: 2px;
       }
 
       /* Sort select */
@@ -473,83 +570,114 @@ const TYPE_LABELS: Record<string, { ar: string; en: string }> = {
                 {{ total() }} {{ "search.resultsCount" | translate }}
               </p>
             }
+            <p class="search-scope">{{ "search.inContent" | translate }}</p>
           </div>
           <div class="right-side">
             <!-- Controls bar -->
             <div class="controls-bar">
-              <!-- Sort button -->
-              <div class="sort-wrap">
+              <!-- Order -->
+              <div class="filter-wrap">
                 <button
                   id="srch-sort"
-                  style="background-color: white"
-                  class="RCRC_SecondaryBTN"
+                  class="filter-btn plain"
                   type="button"
-                  (click)="toggleSortDir()"
-                  [title]="
-                    sortDir() === 'desc'
-                      ? ('search.sortNewest' | translate)
-                      : ('search.sortOldest' | translate)
-                  "
+                  [attr.aria-expanded]="open() === 'sort'"
+                  (click)="toggle('sort')"
                 >
-                  <span>{{ "search.sortBy" | translate }}</span>
                   <hugeicons-icon
-                    [icon]="sortDir() === 'desc' ? SortDownIcon : SortUpIcon"
+                    [icon]="sortKey() === 'oldest' ? SortUpIcon : SortDownIcon"
                     [size]="18"
                   />
+                  <span>{{ sortLabelKey(sortKey()) | translate }}</span>
                 </button>
+                @if (open() === "sort") {
+                  <div class="filter-dropdown">
+                    @for (k of sorts; track k) {
+                      <button
+                        class="filter-option"
+                        [class.active]="sortKey() === k"
+                        type="button"
+                        (click)="setSort(k)"
+                      >
+                        {{ sortLabelKey(k) | translate }}
+                      </button>
+                    }
+                  </div>
+                }
               </div>
-              <!-- Filter button + dropdown -->
+              <!-- Period -->
+              <div class="filter-wrap">
+                <button
+                  id="srch-period"
+                  class="filter-btn plain"
+                  type="button"
+                  [attr.aria-expanded]="open() === 'period'"
+                  (click)="toggle('period')"
+                >
+                  <span>{{ periodLabelKey(period()) | translate }}</span>
+                  <hugeicons-icon [icon]="ArrowDownIcon" [size]="14" />
+                </button>
+                @if (open() === "period") {
+                  <div class="filter-dropdown">
+                    @for (p of periods; track p) {
+                      <button
+                        class="filter-option"
+                        [class.active]="period() === p"
+                        type="button"
+                        (click)="setPeriod(p)"
+                      >
+                        {{ periodLabelKey(p) | translate }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+              <!-- Type -->
               <div class="filter-wrap">
                 <button
                   id="srch-filter"
                   class="filter-btn"
                   type="button"
-                  (click)="filterOpen.set(!filterOpen())"
+                  [attr.aria-expanded]="open() === 'type'"
+                  (click)="toggle('type')"
                 >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      fill-rule="evenodd"
-                      clip-rule="evenodd"
-                      d="M3.93213 1.58e-06C3.94946 2.35486e-06 3.96686 3.12972e-06 3.98431 3.12972e-06L15.5678 1.58e-06C16.3384 -3.38252e-05 16.9926 -6.38664e-05 17.5087 0.0703036C18.0549 0.144785 18.5773 0.312914 18.9772 0.753097C19.3806 1.19714 19.491 1.73226 19.4994 2.27927C19.5073 2.79013 19.4257 3.42472 19.3305 4.16461L19.3235 4.2185C19.2899 4.48033 19.2393 4.73356 19.134 4.98711C19.0271 5.24453 18.8798 5.46377 18.6964 5.68165C17.7167 6.84554 15.8954 8.9489 13.3314 10.8644C13.29 10.8954 13.2376 10.9688 13.2276 11.079C12.9785 13.8319 12.7594 15.2885 12.6013 16.1323C12.4303 17.0448 11.7343 17.6764 11.1341 18.1112C10.8201 18.3388 10.4867 18.5437 10.1898 18.7244C10.166 18.7389 10.1425 18.7532 10.1193 18.7673C9.84191 18.936 9.6061 19.0794 9.409 19.2187C8.86849 19.6009 8.24491 19.5741 7.76827 19.2964C7.31847 19.0344 7.00196 18.5565 6.93796 18.016C6.7975 16.8296 6.54286 14.5069 6.26176 11.0726C6.25274 10.9624 6.23553 10.9305 6.2341 10.9278C6.23311 10.9259 6.23058 10.9213 6.22219 10.9121C6.2128 10.9017 6.19403 10.8835 6.15835 10.8568C3.59952 8.94368 1.78182 6.844 0.803507 5.68162C0.620802 5.46453 0.46921 5.25051 0.361123 4.99022C0.255311 4.73541 0.210192 4.48089 0.17644 4.21849C0.174121 4.20047 0.171809 4.18251 0.169505 4.1646C0.0742886 3.42472 -0.00737744 2.79013 0.000530313 2.27927C0.00899769 1.73226 0.119419 1.19714 0.522804 0.753097C0.922685 0.312914 1.44502 0.144785 1.9913 0.0703036C2.50741 -6.38664e-05 3.16157 -3.38252e-05 3.93213 1.58e-06ZM2.19394 1.55655C1.80984 1.60892 1.69414 1.69449 1.63307 1.76171C1.57551 1.82507 1.50601 1.93665 1.50035 2.30249C1.49432 2.69212 1.56012 3.21812 1.66418 4.02712C1.6931 4.25193 1.71843 4.34754 1.74643 4.41496C1.77215 4.47691 1.81773 4.55722 1.95114 4.71572C2.90942 5.85431 4.63846 7.84756 7.05654 9.65542C7.25081 9.80066 7.42905 9.98047 7.558 10.2226C7.68505 10.4612 7.73704 10.7094 7.75676 10.9502C8.03632 14.3658 8.28914 16.6704 8.42756 17.8396C8.43178 17.8753 8.44476 17.9104 8.46474 17.9411C8.48518 17.9724 8.50789 17.9913 8.52333 18.0003C8.5253 18.0015 8.52703 18.0024 8.52851 18.0031C8.53207 18.0012 8.53688 17.9983 8.54298 17.994C8.78509 17.8228 9.0661 17.652 9.33133 17.4909C9.35774 17.4748 9.38398 17.4589 9.41002 17.443C9.70883 17.2612 9.99461 17.0845 10.254 16.8966C10.8008 16.5003 11.069 16.1651 11.1269 15.8561C11.2734 15.0743 11.4872 13.6681 11.7337 10.9438C11.7789 10.4447 12.024 9.9688 12.4337 9.66271C14.8567 7.85253 16.5892 5.85571 17.5488 4.7157C17.6652 4.57745 17.7169 4.48831 17.7488 4.4116C17.7823 4.33102 17.8104 4.2244 17.8358 4.02712C17.9399 3.21812 18.0057 2.69212 17.9996 2.30249C17.994 1.93665 17.9245 1.82507 17.8669 1.76171C17.8058 1.69449 17.6901 1.60892 17.306 1.55655C16.9034 1.50165 16.3527 1.5 15.5157 1.5H3.98431C3.14726 1.5 2.5966 1.50165 2.19394 1.55655ZM8.52065 18.0066C8.52069 18.0066 8.52118 18.0064 8.52211 18.0062L8.52065 18.0066Z"
-                      fill="white"
-                    />
-                  </svg>
-
-                  <span>{{ "search.filter" | translate }}</span>
+                  <hugeicons-icon [icon]="FilterIcon" [size]="18" />
+                  <span>{{
+                    activeFilter() === "all"
+                      ? ("search.filter" | translate)
+                      : typeLabel(activeFilter())
+                  }}</span>
                   <hugeicons-icon
                     [icon]="ArrowDownIcon"
                     [size]="14"
                     [style.transform]="
-                      filterOpen() ? 'rotate(180deg)' : 'rotate(0)'
+                      open() === 'type' ? 'rotate(180deg)' : 'rotate(0)'
                     "
                     style="transition: transform 0.2s"
                   />
                 </button>
-
-                @if (filterOpen()) {
-                  <div class="filter-dropdown">
+                @if (open() === "type") {
+                  <div class="filter-dropdown end">
                     <button
                       class="filter-option"
                       [class.active]="activeFilter() === 'all'"
                       type="button"
-                      (click)="setFilter('all'); filterOpen.set(false)"
+                      (click)="setFilter('all')"
                     >
                       {{ "search.filterAll" | translate }}
+                      @if (allCount() !== null) {
+                        <span class="count">{{ allCount() }}</span>
+                      }
                     </button>
                     @for (tc of typeCounts(); track tc.type) {
                       <button
                         class="filter-option"
                         [class.active]="activeFilter() === tc.type"
                         type="button"
-                        (click)="setFilter(tc.type); filterOpen.set(false)"
+                        (click)="setFilter(tc.type)"
                       >
                         {{ typeLabel(tc.type) }}
+                        <span class="count">{{ tc.count }}</span>
                       </button>
                     }
                   </div>
@@ -558,6 +686,19 @@ const TYPE_LABELS: Record<string, { ar: string; en: string }> = {
             </div>
           </div>
         </div>
+        @if (hasFilters()) {
+          <div class="active-filters">
+            @if (activeFilter() !== "all") {
+              <span class="chip">{{ typeLabel(activeFilter()) }}</span>
+            }
+            @if (period() !== "any") {
+              <span class="chip">{{ periodLabelKey(period()) | translate }}</span>
+            }
+            <button class="clear" type="button" (click)="clearFilters()">
+              {{ "search.clearFilters" | translate }}
+            </button>
+          </div>
+        }
       }
 
       <!-- Skeleton -->
@@ -599,6 +740,12 @@ const TYPE_LABELS: Record<string, { ar: string; en: string }> = {
           <hugeicons-icon [icon]="Search01Icon" [size]="48" />
           @if (query()) {
             <p>{{ "search.noResultsFor" | translate }} «{{ query() }}»</p>
+            <p class="search-scope">{{ "search.noResultsHint" | translate }}</p>
+            @if (hasFilters()) {
+              <button class="RCRC_SecondaryBTN" type="button" (click)="clearFilters()">
+                {{ "search.clearFilters" | translate }}
+              </button>
+            }
           } @else {
             <p>{{ "search.noQuery" | translate }}</p>
           }
@@ -615,13 +762,21 @@ const TYPE_LABELS: Record<string, { ar: string; en: string }> = {
                   {{ typeLabel(item.type) }}
                 </span>
                 <h3 class="row-title">
-                  <a [routerLink]="routeForItem(item)">{{ item.title }}</a>
+                  <a [routerLink]="routeForItem(item)"
+                    >@for (part of marked(item.title); track $index) {
+                      @if (part.hit) {<mark class="hit">{{ part.text }}</mark>} @else {{{ part.text }}}
+                    }</a
+                  >
                 </h3>
               </div>
 
               <!-- Excerpt -->
               @if (item.body) {
-                <p class="row-excerpt">{{ item.body }}</p>
+                <p class="row-excerpt">
+                  @for (part of marked(item.body); track $index) {
+                    @if (part.hit) {<mark class="hit">{{ part.text }}</mark>} @else {{{ part.text }}}
+                  }
+                </p>
               }
 
               <!-- Footer: date + categories -->
@@ -693,22 +848,27 @@ export class SearchComponent {
   loading = signal(false);
   loadingMore = signal(false); // button-only spinner; never triggers skeleton/loader
   currentPage = signal(1);
+  /** The type the results are narrowed to ("all" = every type) — applied by the API. */
   activeFilter = signal<string>("all");
-  filterOpen = signal(false);
+  /** The order of the results — applied by the API. */
   sortKey = signal<SortKey>("relevance");
-  sortDir = signal<"asc" | "desc">("desc");
+  /** The period the results are narrowed to — applied by the API. */
+  period = signal<Period>("any");
+  /** Which of the three drop-downs is open. */
+  open = signal<"" | "sort" | "period" | "type">("");
+  /** The number of results per type, as the API counted them (empty when it sent none). */
+  facets = signal<Record<string, number>>({});
+  /** The words the API searched for; marked in the titles and excerpts. */
+  words = signal<string[]>([]);
+
+  readonly sorts = SORTS;
+  readonly periods = PERIODS;
 
   readonly skeletons = [1, 2, 3, 4, 5, 6];
 
   /* ── Derived ────────────────────────────────────────────────────────── */
-  filteredResults = computed(() => {
-    const f = this.activeFilter();
-    const items =
-      f === "all"
-        ? this.allResults()
-        : this.allResults().filter((r) => r.type === f);
-    return this.sortedResults(items, this.sortKey(), this.sortDir());
-  });
+  /** The results as the API ordered and filtered them. */
+  filteredResults = computed(() => this.allResults());
 
   displayedResults = computed(() => this.filteredResults());
 
@@ -716,11 +876,52 @@ export class SearchComponent {
 
   hasMoreResults = computed(() => this.allResults().length < this.total());
 
+  /** The types that have results, with their numbers (the API's count for the whole search). */
   typeCounts = computed(() => {
+    const counted = this.facets();
+    if (Object.keys(counted).length) {
+      return SEARCH_TYPE_KEYS.filter(
+        (type) => (counted[type] ?? 0) > 0 || type === this.activeFilter(),
+      ).map((type) => ({ type, count: counted[type] ?? 0 }));
+    }
+    // an API that sends no numbers: the types seen in the results loaded so far
     const map = new Map<string, number>();
-    this.results().forEach((r) => map.set(r.type, (map.get(r.type) ?? 0) + 1));
+    this.allResults().forEach((r) => map.set(r.type, (map.get(r.type) ?? 0) + 1));
     return [...map.entries()].map(([type, count]) => ({ type, count }));
   });
+
+  /** The number beside "All": the sum over the types, when the API counted them. */
+  allCount = computed<number | null>(() => {
+    const counted = Object.values(this.facets());
+    return counted.length ? counted.reduce((a, b) => a + b, 0) : null;
+  });
+
+  hasFilters = computed(() => this.activeFilter() !== "all" || this.period() !== "any");
+
+  private markPattern = computed(() => wordsPattern(this.words()));
+  private markCache = new Map<string, { text: string; hit: boolean }[]>();
+  private markCacheFor: RegExp | null = null;
+
+  /** `text` cut where the searched words are, so the page can mark them. */
+  marked(text: string): { text: string; hit: boolean }[] {
+    const rx = this.markPattern();
+    if (!text) return [];
+    if (!rx) return [{ text, hit: false }];
+    if (this.markCacheFor !== rx) {
+      this.markCache.clear();
+      this.markCacheFor = rx;
+    }
+    let parts = this.markCache.get(text);
+    if (!parts) {
+      // split() with one group: the matches are the odd pieces
+      parts = text
+        .split(rx)
+        .map((piece, i) => ({ text: piece, hit: i % 2 === 1 }))
+        .filter((piece) => piece.text.length > 0);
+      this.markCache.set(text, parts);
+    }
+    return parts;
+  }
 
   /* ── Pagination signals — COMMENTED OUT, replaced by Load More ───────── */
   /*
@@ -775,34 +976,67 @@ export class SearchComponent {
     // and firing the request a second time.
     this.route.queryParams.pipe(takeUntilDestroyed()).subscribe((params) => {
       const q = params["q"] ?? "";
-      const page = Number(params["page"] ?? 1) || 1;
+      // the type, period and order are part of the address: a filtered search can be shared,
+      // and "back" returns to it
+      const type = SEARCH_TYPE_KEYS.includes(params["type"]) ? params["type"] : "all";
+      const sort = SORTS.includes(params["sort"]) ? (params["sort"] as SortKey) : "relevance";
+      const period = PERIODS.includes(params["period"]) ? (params["period"] as Period) : "any";
       this.searchInput = q;
-      if (q !== this.query()) {
-        this.activeFilter.set("all");
-        this.allResults.set([]); // reset accumulated results on new query
-      }
+      this.open.set("");
+      this.allResults.set([]); // a new search, or the same one narrowed or ordered differently
       this.query.set(q);
-      this.currentPage.set(page);
-      if (q.trim()) this.fetchResults(q.trim(), page);
+      this.activeFilter.set(type);
+      this.sortKey.set(sort);
+      this.period.set(period);
+      this.currentPage.set(1);
+      if (q.trim()) this.fetchResults(q.trim(), 1);
       else {
         this.results.set([]);
         this.allResults.set([]);
         this.total.set(0);
+        this.facets.set({});
+        this.words.set([]);
       }
     });
   }
 
   /* ── Actions ────────────────────────────────────────────────────────── */
+  toggle(which: "sort" | "period" | "type"): void {
+    this.open.set(this.open() === which ? "" : which);
+  }
+
   setFilter(f: string): void {
-    this.activeFilter.set(f);
+    this.applyToAddress({ type: f === "all" ? null : f });
   }
 
-  onSortChange(event: Event): void {
-    this.sortKey.set((event.target as HTMLSelectElement).value as SortKey);
+  setSort(k: SortKey): void {
+    this.applyToAddress({ sort: k === "relevance" ? null : k });
   }
 
-  toggleSortDir(): void {
-    this.sortDir.update((d) => (d === "desc" ? "asc" : "desc"));
+  setPeriod(p: Period): void {
+    this.applyToAddress({ period: p === "any" ? null : p });
+  }
+
+  clearFilters(): void {
+    this.applyToAddress({ type: null, period: null });
+  }
+
+  sortLabelKey(k: SortKey): string {
+    return k === "newest" ? "search.sortNewest" : k === "oldest" ? "search.sortOldest" : "search.sortRelevance";
+  }
+
+  periodLabelKey(p: Period): string {
+    return p === "week" ? "search.periodWeek" : p === "month" ? "search.periodMonth" : p === "year" ? "search.periodYear" : "search.periodAny";
+  }
+
+  /** Writes a filter or the order into the address; the page then searches again from there. */
+  private applyToAddress(change: Record<string, string | null>): void {
+    this.open.set("");
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { ...change, page: null },
+      queryParamsHandling: "merge",
+    });
   }
 
   loadMore(): void {
@@ -874,7 +1108,8 @@ export class SearchComponent {
     const q = this.searchInput.trim();
     if (!q) return;
     this.router.navigate(["/", this.lang, "search"], {
-      queryParams: { q, page: 1 },
+      // a new search starts without the type and period of the one before; the order stays
+      queryParams: { q, sort: this.sortKey() === "relevance" ? null : this.sortKey() },
     });
   }
 
@@ -905,8 +1140,20 @@ export class SearchComponent {
     } else {
       this.loading.set(true); // skeleton shown only on fresh search
     }
-    this.searchService.search(q, this.lang, page).subscribe({
-      next: ({ results, total }) => {
+    const days = PERIOD_DAYS[this.period()];
+    this.searchService
+      .search(q, this.lang, page, {
+        type: this.activeFilter() === "all" ? "" : this.activeFilter(),
+        sort: this.sortKey(),
+        from: days ? Math.floor(Date.now() / 1000) - days * 86400 : undefined,
+        facets: !isLoadMore,
+      })
+      .subscribe({
+      next: ({ results, total, facets, words }) => {
+        if (!isLoadMore) {
+          this.facets.set(facets);
+          this.words.set(words);
+        }
         if (isLoadMore) {
           this.allResults.update((prev) => [...prev, ...results]);
         } else {
@@ -928,17 +1175,5 @@ export class SearchComponent {
         this.loading.set(false);
       },
     });
-  }
-
-  private sortedResults(
-    items: SearchResult[],
-    key: SortKey,
-    dir: "asc" | "desc" = "desc",
-  ): SearchResult[] {
-    // newest first, by the item's date
-    const sorted = [...items].sort(
-      (a, b) => (Number(b.created) || 0) - (Number(a.created) || 0),
-    );
-    return dir === "asc" ? sorted.reverse() : sorted;
   }
 }
