@@ -6,6 +6,7 @@ import {
   signal,
   computed,
   ChangeDetectionStrategy,
+  HostListener,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router, ActivatedRoute, RouterLink } from "@angular/router";
@@ -36,6 +37,7 @@ import {
   SortByUp01Icon,
   FilterHorizontalIcon,
   ArrowDown01Icon,
+  Cancel01Icon,
 } from "../../shared/icons";
 
 type SortKey = SearchSort;
@@ -538,15 +540,28 @@ const TYPE_LABELS: Record<string, { ar: string; en: string }> = {
       <!-- Search form — same searchDiv used in navbar -->
       <form class="search-page-form" (ngSubmit)="submitSearch()">
         <div class="searchDiv">
-          <div class="input-BAborder">
+          <div class="input-BAborder has-clear">
             <input
+              #pageSearchInput
               type="search"
               class="form-control"
               [id]="lang === 'en' ? 'search-input-en' : 'search-input-ar'"
               [(ngModel)]="searchInput"
               name="searchQuery"
+              autocomplete="off"
               [placeholder]="'header.search.placeholder' | translate"
             />
+            @if (searchInput.length) {
+              <button
+                type="button"
+                class="search-clear"
+                [attr.aria-label]="'search.clear' | translate"
+                [title]="'search.clear' | translate"
+                (click)="searchInput = ''; pageSearchInput.focus()"
+              >
+                <hugeicons-icon [icon]="CancelIcon" [size]="16" />
+              </button>
+            }
           </div>
           <button
             type="submit"
@@ -828,6 +843,7 @@ export class SearchComponent {
   readonly SortDownIcon = SortByDown01Icon;
   readonly SortUpIcon = SortByUp01Icon;
   readonly FilterIcon = FilterHorizontalIcon;
+  readonly CancelIcon = Cancel01Icon;
   readonly ArrowDownIcon = ArrowDown01Icon;
   private searchService = inject(SearchService);
   private route = inject(ActivatedRoute);
@@ -1003,6 +1019,24 @@ export class SearchComponent {
   /* ── Actions ────────────────────────────────────────────────────────── */
   toggle(which: "sort" | "period" | "type"): void {
     this.open.set(this.open() === which ? "" : which);
+  }
+
+  /** A click outside an open list closes it. */
+  @HostListener("document:click", ["$event"])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.open()) return;
+    const target = event.target as HTMLElement | null;
+    if (!target?.closest?.(".filter-wrap")) this.open.set("");
+  }
+
+  /** Esc closes the open list and gives the keyboard back to its button. */
+  @HostListener("document:keydown.escape")
+  onEscape(): void {
+    const which = this.open();
+    if (!which) return;
+    this.open.set("");
+    const id = which === "type" ? "srch-filter" : which === "sort" ? "srch-sort" : "srch-period";
+    document.getElementById(id)?.focus();
   }
 
   setFilter(f: string): void {

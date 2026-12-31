@@ -331,7 +331,10 @@
     "clearFilters": "Clear filters",
     "noResultsHint": "Try fewer words, or clear the filters.",
     "type": "Type",
-    "inContent": "The search covers the titles and the text of the pages."
+    "inContent": "The search covers the titles and the text of the pages.",
+    "clear": "Clear search",
+    "close": "Close search",
+    "viewAll": "View all results"
   },
   "notFound": {
     "title": "An error occurred",

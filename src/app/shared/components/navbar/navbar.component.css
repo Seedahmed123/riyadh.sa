@@ -1907,3 +1907,53 @@ ul.SuggestionsTags > *:hover {
   font-size: 13px;
   text-align: center;
 }
+
+/* ── Search field: its own ✕ (the same in every browser) ─────────────────── */
+.input-BAborder.has-clear input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}
+.input-BAborder.has-clear input[type="search"] {
+  padding-inline-end: 44px !important;
+}
+.search-clear {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--colors-gray-700, #374151);
+  cursor: pointer;
+}
+.search-clear:hover {
+  background: var(--colors-gray-100, #f3f4f6);
+}
+.search-clear:focus-visible {
+  outline: 2px solid var(--colors-gray-950, #111);
+  outline-offset: 1px;
+}
+#closeSearch {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+#closeSearch:focus-visible {
+  outline: 2px solid var(--colors-gray-950, #111);
+}
+.search-suggest__item.active {
+  background: var(--colors-gray-100, #f3f4f6);
+  color: var(--colors-brand-700, #166a45);
+}
+.search-suggest__all {
+  justify-content: center;
+  font-family: var(--IBMPlexSansAR-M);
+  border-top: 1px solid var(--colors-gray-200, #e5e7eb);
+  border-radius: 0 0 6px 6px;
+  margin-top: 4px;
+}

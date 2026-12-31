@@ -284,7 +284,9 @@ interface NavItem {
                   class="text-muted-link search"
                   [class.active]="searchBoxOpen()"
                   type="button"
-                  (click)="openSearchBox()"
+                  [attr.aria-expanded]="searchBoxOpen()"
+                  aria-controls="searchBox"
+                  (click)="toggleSearchBox()"
                   [title]="'header.search.title' | translate"
                 >
                   <hugeicons-icon [icon]="Search01Icon" [size]="20" />
@@ -342,50 +344,79 @@ interface NavItem {
         [style.display]="searchBoxOpen() ? 'block' : 'none'"
       >
         <div class="RCRCcontainer">
-          <a
+          <button
+            type="button"
             class="RCRC_SecondaryBTN p-0"
             id="closeSearch"
-            data-ajax="false"
-            role="button"
-            style="cursor: pointer"
-            (click)="closeSearchBox()"
+            [attr.aria-label]="'search.close' | translate"
+            [title]="'search.close' | translate"
+            (click)="closeSearchBox(true)"
           >
             <hugeicons-icon [icon]="Cancel01Icon" [size]="20" />
-          </a>
+          </button>
           <div class="searchDiv">
             <div class="search-typeahead">
-              <div class="input-BAborder">
+              <div class="input-BAborder has-clear">
                 <input
                   #searchInput
                   type="search"
                   class="form-control"
                   title="Search"
                   autocomplete="off"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-controls="search-suggest-list"
+                  [attr.aria-expanded]="searchTerm().trim().length >= 2"
+                  [attr.aria-activedescendant]="activeSuggestion() >= 0 ? 'search-suggest-' + activeSuggestion() : null"
                   [placeholder]="'header.search.placeholder' | translate"
                   id="search-input-ar"
                   (input)="onSearchInput(searchInput.value)"
-                  (keyup.enter)="navigateToSearch(searchInput.value)"
+                  (keydown.enter)="onSearchEnter($event, searchInput.value)"
+                  (keydown.arrowdown)="moveSuggestion(1, $event)"
+                  (keydown.arrowup)="moveSuggestion(-1, $event)"
                 />
+                @if (searchTerm().length) {
+                  <button
+                    type="button"
+                    class="search-clear"
+                    [attr.aria-label]="'search.clear' | translate"
+                    [title]="'search.clear' | translate"
+                    (click)="clearSearchInput()"
+                  >
+                    <hugeicons-icon [icon]="Cancel01Icon" [size]="16" />
+                  </button>
+                }
               </div>
 
               <!-- Live suggestions -->
               @if (searchTerm().trim().length >= 2) {
-                <div class="search-suggest">
+                <div class="search-suggest" id="search-suggest-list" role="listbox">
                   @if (suggestLoading()) {
                     <div class="search-suggest__msg">
                       {{ "common.loading" | translate }}
                     </div>
                   } @else if (suggestions().length) {
-                    @for (s of suggestions(); track s.type + '/' + (s.link || s.nid)) {
+                    @for (s of suggestions(); track s.type + '/' + (s.link || s.nid); let i = $index) {
                       <button
                         type="button"
+                        role="option"
                         class="search-suggest__item"
+                        [id]="'search-suggest-' + i"
+                        [class.active]="activeSuggestion() === i"
+                        [attr.aria-selected]="activeSuggestion() === i"
                         (click)="pickSuggestion(s)"
                       >
                         <hugeicons-icon [icon]="Search01Icon" [size]="16" />
                         <span class="search-suggest__title">{{ s.title }}</span>
                       </button>
                     }
+                    <button
+                      type="button"
+                      class="search-suggest__item search-suggest__all"
+                      (click)="navigateToSearch(searchInput.value)"
+                    >
+                      {{ "search.viewAll" | translate }}
+                    </button>
                   } @else {
                     <div class="search-suggest__msg">
                       {{ "search.noResults" | translate }}
@@ -394,14 +425,14 @@ interface NavItem {
                 </div>
               }
             </div>
-            <a
+            <button
+              type="button"
               class="btn-large waves-effect waves-light RCRC_primaryBTN"
               id="search-submit-ar"
-              data-ajax="false"
-              tabindex="1"
               (click)="navigateToSearch(searchInput.value)"
-              >{{ "header.search.btn" | translate }}</a
             >
+              {{ "header.search.btn" | translate }}
+            </button>
           </div>
           <div class="Suggestions">
             <h6>{{ "header.suggestions.title" | translate }}</h6>
@@ -477,6 +508,9 @@ export class NavbarComponent implements AfterViewInit {
   suggestLoading = signal(false);
   /** Mirrors the current input so the template can show/clear the dropdown. */
   searchTerm = signal("");
+  /** The suggestion the arrow keys are on (-1 = none: Enter searches for the typed text). */
+  activeSuggestion = signal(-1);
+  private searchInputEl = viewChild<ElementRef<HTMLInputElement>>("searchInput");
 
   lang = input<string>("ar");
   navbarColor = input<string>("-primary");
@@ -592,7 +626,10 @@ export class NavbarComponent implements AfterViewInit {
         filter((e) => e instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.closeMobileNav());
+      .subscribe(() => {
+        this.closeMobileNav();
+        this.closeSearchBox(); // the visitor went to another page: the search box is done
+      });
 
     // Live search suggestions — debounced typeahead against the Search API.
     this.suggestTerm$
@@ -614,6 +651,7 @@ export class NavbarComponent implements AfterViewInit {
       )
       .subscribe((results) => {
         this.suggestions.set(results);
+        this.activeSuggestion.set(-1);
         this.suggestLoading.set(false);
       });
   }
@@ -621,13 +659,44 @@ export class NavbarComponent implements AfterViewInit {
   /* ── Search typeahead handlers ───────────────────────────────────────── */
   onSearchInput(value: string): void {
     this.searchTerm.set(value);
+    this.activeSuggestion.set(-1);
     this.suggestTerm$.next(value);
+  }
+
+  /** The ✕ inside the field: empties it and leaves the visitor ready to type again. */
+  clearSearchInput(): void {
+    const input = this.searchInputEl()?.nativeElement;
+    if (input) input.value = "";
+    this.onSearchInput("");
+    this.suggestions.set([]);
+    input?.focus();
+  }
+
+  /** ↓ / ↑ walk through the suggestions (and back to the typed text). */
+  moveSuggestion(step: number, event: Event): void {
+    const count = this.suggestions().length;
+    if (!count || this.searchTerm().trim().length < 2) return;
+    event.preventDefault();
+    let next = this.activeSuggestion() + step;
+    if (next >= count) next = -1;
+    if (next < -1) next = count - 1;
+    this.activeSuggestion.set(next);
+  }
+
+  /** Enter opens the suggestion the arrows are on; with none, it searches for the typed text. */
+  onSearchEnter(event: Event, value: string): void {
+    event.preventDefault();
+    const picked = this.suggestions()[this.activeSuggestion()];
+    if (picked) this.pickSuggestion(picked);
+    else this.navigateToSearch(value);
   }
 
   /** Clear the suggestions dropdown (e.g. on blur or after navigating). */
   clearSuggestions(): void {
     this.suggestions.set([]);
     this.searchTerm.set("");
+    this.activeSuggestion.set(-1);
+    this.suggestTerm$.next("");
   }
 
   /** Navigate straight to a picked suggestion's detail page. */
@@ -755,10 +824,35 @@ export class NavbarComponent implements AfterViewInit {
   openSearchBox(): void {
     this.searchBoxOpen.set(true);
     this.closeMobileNav();
+    // ready to type as soon as it is open
+    setTimeout(() => this.searchInputEl()?.nativeElement.focus(), 0);
   }
 
-  closeSearchBox(): void {
+  toggleSearchBox(): void {
+    if (this.searchBoxOpen()) this.closeSearchBox(true);
+    else this.openSearchBox();
+  }
+
+  /**
+   * Closes the box and empties it, so it opens clean the next time.
+   * `returnFocus`: the visitor closed it by hand (✕, Esc, the header button) — the keyboard goes
+   * back to the header's search button.
+   */
+  closeSearchBox(returnFocus = false): void {
+    if (!this.searchBoxOpen()) return;
     this.searchBoxOpen.set(false);
+    const input = this.searchInputEl()?.nativeElement;
+    if (input) input.value = "";
+    this.clearSuggestions();
+    if (returnFocus) document.getElementById("header-searchBTN")?.focus();
+  }
+
+  @HostListener("document:keydown.escape")
+  onEscape(): void {
+    if (!this.searchBoxOpen()) return;
+    // first Esc empties a field that has text; the next one closes the box
+    if (this.searchTerm().length) this.clearSearchInput();
+    else this.closeSearchBox(true);
   }
 
   /** Called by suggestion tag clicks — resolves the i18n key to the current-language
@@ -789,6 +883,15 @@ export class NavbarComponent implements AfterViewInit {
     const target = event.target as HTMLElement;
     if (!target.closest(".nav-item.dropdown")) {
       this.openDropdown.set(null);
+    }
+    // a click anywhere else on the page closes the search box
+    if (
+      this.searchBoxOpen() &&
+      target.isConnected &&
+      !target.closest("#searchBox") &&
+      !target.closest("#header-searchBTN")
+    ) {
+      this.closeSearchBox();
     }
   }
 }
